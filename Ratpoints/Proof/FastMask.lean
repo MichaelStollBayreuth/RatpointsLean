@@ -177,7 +177,7 @@ theorem exists_mem_getElem!_classSlots {c : List ℤ} {H G L : ℕ} (hG : 0 < G)
   obtain ⟨sl, hsl, hρ, hT₀, rfl⟩ := exists_mem_slotsOf fam₀ fams hch
   refine ⟨sl, mem_getElem!_classSlots_iff.mpr ⟨Nat.mod_lt _ hG, hρ ▸ Nat.mod_lt _ hG, ?_,
     hρ ▸ hsl⟩, i / G % L, hlen, ?_⟩
-  · rw [hρ, Int.natCast_mod, Int.emod_sub_emod, hi, add_sub_cancel_right]
+  · rw [hρ, Int.natCast_emod, Int.emod_sub_emod, hi, add_sub_cancel_right]
     exact getElem!_admitRow_of_isCandidate hG hc
   · rw [hρ, hT₀, Nat.div_add_mod', Nat.mod_add_div]
     exact hi.symm

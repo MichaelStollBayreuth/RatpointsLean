@@ -336,14 +336,19 @@ theorem twoAdic_spec (c : List ℤ) (d : ℕ) :
   | inv3 => WalkWhileInvariant (gsq (coeffsMod64 c d))
       (TwoAdicBits (fsq (coeffsMod64 c d)) (gsq (coeffsMod64 c d)) 64)
   | inv4 => .ofMeasure fun s : Vector UInt64 64 × UInt64 ↦ s.2.toNat
-  | inv5 nb _ _ _ _ _ => fun pref _ nb' ↦ ScatterEvenInvariant nb t pref nb'
-  | inv6 nb _ _ _ _ _ => fun pref _ nb' ↦ ScatterOddInvariant nb k pref nb'
+  -- the results of `ctz` are substituted: the invariants name the words of the walks
+  | inv5 nb x _ _ _ => fun pref _ nb' ↦ ScatterEvenInvariant nb x.toBitVec.ctz.toNat pref nb'
+  | inv6 nb x _ _ _ => fun pref _ nb' ↦ ScatterOddInvariant nb x.toBitVec.ctz.toNat pref nb'
   all_goals try vc_simp
-  all_goals solve_by_elim (maxDepth := 10) [walkWhileInvariant_self, twoAdicBits_replicate_zero,
-    twoAdicBits_of_walkWhileInvariant_left, twoAdicBits_of_walkWhileInvariant_right,
-    scatterOddInvariant_nil, scatterEvenInvariant_nil, WalkWhileInvariant.and_sub_one,
-    TwoAdicBits.of_scatterOddInvariant, TwoAdicBits.of_scatterEvenInvariant,
-    ScatterOddInvariant.set!, ScatterEvenInvariant.set!, WalkWhileInvariant.exit, bne_iff_ne.mp]
+  all_goals first
+    | solve_by_elim (maxDepth := 10) [walkWhileInvariant_self, twoAdicBits_replicate_zero,
+        twoAdicBits_of_walkWhileInvariant_left, twoAdicBits_of_walkWhileInvariant_right,
+        scatterOddInvariant_nil, scatterEvenInvariant_nil, ScatterOddInvariant.set!,
+        ScatterEvenInvariant.set!, WalkWhileInvariant.exit, bne_iff_ne.mp]
+    | vc_leaf WalkWhileInvariant.and_sub_one ‹_› ‹_› fun _ hcl hP ↦
+        TwoAdicBits.of_scatterEvenInvariant ‹_› rfl ‹_› hcl hP
+    | vc_leaf WalkWhileInvariant.and_sub_one ‹_› ‹_› fun _ hcl hP ↦
+        TwoAdicBits.of_scatterOddInvariant ‹_› rfl ‹_› hcl hP
 
 end
 

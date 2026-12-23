@@ -337,7 +337,7 @@ theorem squaresBlock_spec (step : Nat → BlockState σ → Id (BlockState σ)) 
   all_goals simp only [MapBlockInvariant, meet_prop_eq_and, join_prop_eq_or, iSup_prop_eq_exists,
     CompleteLattice.ofProp_prop_eq, reduceCtorEq, false_and, or_false, false_or, true_and,
     and_false, Option.some.injEq, exists_eq_left', exists_false, and_true] at *
-  all_goals obtain ⟨hq0, hQ0, hD⟩ := ‹st.1.quit = false ∧ _›
+  all_goals obtain ⟨hq0, hQ0, hD⟩ := ‹(_ : BlockState σ).1.quit = false ∧ _›
   all_goals first
     | exact blockInv_nil hq0 hQ0
     | exact BlockPost.of_eq_some ‹_› ‹_›
@@ -362,7 +362,7 @@ private theorem and_ne_true_of_eq {x y t : Bool} (ht : t = y) (h : ¬t = true) :
 -- The valuation test of the divisor shape, as a value for the contract of its loop.
 private theorem denInfoTest_value (info : List Setup.DenInfo) (b : Nat) :
     ⦃ True ⦄ denInfoTest info b ⦃ fun r ↦ r = Id.run (denInfoTest info b) ⦄ :=
-  ⟨fun _ ↦ rfl⟩
+  ⟨fun _ ↦ (Std.WP.Id.wp_apply_eq ..).mpr rfl⟩
 
 open Std.WP Lean.Order in
 /-- The loop of a segment of the divisor shape, of the divisor `dv`, over the steps `a, …, e` of a
@@ -388,15 +388,15 @@ theorem squares1Block_spec (step : Nat → BlockState σ → Id (BlockState σ))
   all_goals simp only [MapBlockInvariant, meet_prop_eq_and, join_prop_eq_or, iSup_prop_eq_exists,
     CompleteLattice.ofProp_prop_eq, reduceCtorEq, false_and, or_false, false_or, true_and,
     and_false, Option.some.injEq, exists_eq_left', exists_false, and_true] at *
-  all_goals obtain ⟨hq0, hQ0, hD⟩ := ‹st.1.quit = false ∧ _›
+  all_goals obtain ⟨hq0, hQ0, hD⟩ := ‹(_ : BlockState σ).1.quit = false ∧ _›
   all_goals first
     | exact blockInv_nil hq0 hQ0
     | exact BlockPost.of_eq_some ‹_› ‹_›
     | exact BlockPost.of_eq_none ‹_› ‹_›
     | vc_leaf BlockInv.pre_map _ (and_eq_true_of_eq _ _ _) hD _
-    | exact BlockInv.post_of_quit_map ‹_› (and_eq_true_of_eq ‹_› ‹_› ‹_›) ‹_› ‹_› ‹_›
-    | exact BlockInv.append_map (and_eq_true_of_eq ‹_› ‹_› ‹_›) ‹_› ‹_› ‹_›
-    | exact BlockInv.append_map_of_not_keep (and_ne_true_of_eq ‹_› ‹_›) ‹_›
+    | exact BlockInv.post_of_quit_map ‹_› (and_eq_true_of_eq ‹_› rfl ‹_›) ‹_› ‹_› ‹_›
+    | exact BlockInv.append_map (and_eq_true_of_eq ‹_› rfl ‹_›) ‹_› ‹_› ‹_›
+    | exact BlockInv.append_map_of_not_keep (and_ne_true_of_eq rfl ‹_›) ‹_›
     | exact BlockInv.append_map_of_not_keep (and_ne_true_of_left ‹_›) ‹_›
 
 /-- The invariant of the loop of `Ratpoints.Sieve.allBlock` over the denominators `a, …, e` of a
@@ -435,7 +435,7 @@ theorem allBlock_spec (step : Nat → BlockState σ → Id (BlockState σ)) (D :
   all_goals vc_simp [AllBlockInvariant, reduceCtorEq, false_and, or_false, false_or, true_and,
     and_false, Option.some.injEq, exists_eq_left', exists_false, ↓reduceIte, Nat.add_zero,
     forall_const, false_implies]
-  all_goals obtain ⟨hq0, hQ0, hae, hD⟩ := ‹st.1.quit = false ∧ _›
+  all_goals obtain ⟨hq0, hQ0, hae, hD⟩ := ‹(_ : BlockState σ).1.quit = false ∧ _›
   all_goals first
     | exact blockInv_range'_init hae hq0 hQ0
     | exact BlockPost.of_eq_some ‹_› ‹_›
@@ -443,9 +443,10 @@ theorem allBlock_spec (step : Nat → BlockState σ → Id (BlockState σ)) (D :
     | vc_leaf BlockInv.pre_range' hD _ _
     | exact BlockInv.post_of_quit_range' ‹_› (BlockPost.filter_singleton ‹_› ‹_›) ‹_›
     | exact BlockInv.append_range'_of_eq ‹_› (BlockPost.filter_singleton ‹_› ‹_›) ‹_› ‹_›
-    | exact BlockInv.append_range'_of_ne ‹_› (BlockPost.filter_singleton ‹_› ‹_›) ‹_› ‹_›
+    | vc_leaf BlockInv.append_range'_of_ne (g := fun b ↦ [b]) ‹_›
+        (BlockPost.filter_singleton ‹_› ‹_›) ‹_› ‹_›
     | exact BlockInv.append_range'_of_eq_of_not_keep ‹_› ‹_› ‹_›
-    | exact BlockInv.append_range'_of_ne_of_not_keep ‹_› ‹_› ‹_›
+    | vc_leaf BlockInv.append_range'_of_ne_of_not_keep ‹_› ‹_› ‹_›
 
 /-! ### The walk through the set bits of a word of the word shape -/
 
@@ -588,7 +589,7 @@ end Walk
 -- The test of the word shape, as a value for the contract of the walk.
 private theorem test_value (test : Nat → Id Bool) (b : Nat) :
     ⦃ True ⦄ test b ⦃ fun r ↦ r = Id.run (test b) ⦄ :=
-  ⟨fun _ ↦ rfl⟩
+  ⟨fun _ ↦ (Std.WP.Id.wp_apply_eq ..).mpr rfl⟩
 
 attribute [local irreducible] WalkWhileInvariant in
 /-- The walk through the set bits `t` of the word `x`, lowest first, for a step that delivers
@@ -611,16 +612,16 @@ theorem walkDens_spec (step : Nat → BlockState σ → Id (BlockState σ)) (D :
   | inv2 => .ofMeasure fun s ↦ s.2.1.toNat
   all_goals vc_simp [WalkDensWhileInvariant, reduceCtorEq, false_and, or_false, false_or, true_and,
     and_false, Option.some.injEq, exists_eq_left', exists_false]
-  all_goals obtain ⟨hq0, hQ0, hD⟩ := ‹st.1.quit = false ∧ _›
+  all_goals obtain ⟨hq0, hQ0, hD⟩ := ‹(_ : BlockState σ).1.quit = false ∧ _›
   all_goals first
     | exact walkDensInvariant_init hq0 hQ0
     | exact BlockPost.of_eq_some ‹_› ‹_›
     | exact BlockPost.of_eq_none_walk ‹_› ‹_›
     | exact bne_iff_ne.mp ‹_›
     | vc_leaf walkDensInvariant_pre hD _ _ _ _ _
-    | exact walkDensInvariant_post_of_quit ‹_› ‹_› ‹_› ‹_› ‹_› ‹_› ‹_›
-    | exact walkDensInvariant_and_sub_one_of_keep ‹_› ‹_› ‹_› ‹_› ‹_› ‹_› ‹_›
-    | exact walkDensInvariant_and_sub_one_of_not_keep ‹_› ‹_› ‹_› ‹_› ‹_›
+    | exact walkDensInvariant_post_of_quit ‹_› ‹_› rfl rfl ‹_› ‹_› ‹_›
+    | vc_leaf walkDensInvariant_and_sub_one_of_keep ‹_› ‹_› rfl rfl ‹_› ‹_› ‹_›
+    | vc_leaf walkDensInvariant_and_sub_one_of_not_keep ‹_› ‹_› rfl rfl ‹_›
     | exact WalkWhileInvariant.exit_of_and ‹_› ‹_›
 
 /-! ### The words of the word shape -/
@@ -730,11 +731,10 @@ theorem denWord_spec (db : UInt64) (forb : Array ForbiddenEntry) (cur : Array Na
     ⦃ fun r ↦ r.1 = wordBits db forb.toList bLow bHigh w ∧ PosAt forb r.2 (w + 1) ⦄ := by
   vcgen [denWord] invariants
   | inv1 => fun pref _ s ↦ DenWordInvariant db forb w pref.length s
-  all_goals obtain ⟨hpos, hcur, rfl, rfl⟩ := ‹(∀ f ∈ forb.toList, 0 < f.p) ∧ _›
   all_goals first
-    | exact DenWordInvariant.init hcur
-    | exact DenWordInvariant.append hpos ‹_› ‹_›
-    | exact (DenWordInvariant.post ‹_›).2
+    | exact DenWordInvariant.init ‹_›
+    | exact DenWordInvariant.append ‹_› ‹_› ‹_›
+    | vc_leaf DenWordInvariant.post ‹_›
     | (rw [wordBits_eq_foldl db forb.toList bLow bHigh w (DenWordInvariant.post ‹_›).1]
        split_ifs
        rfl)
@@ -889,17 +889,15 @@ theorem wordsBlock_spec (step : Nat → BlockState σ → Id (BlockState σ)) (D
   all_goals vc_simp [WordsBlockInvariant, reduceCtorEq, false_and, or_false, false_or, true_and,
     and_false, Option.some.injEq, exists_eq_left', exists_false, ↓reduceIte, Nat.add_zero,
     forall_const, false_implies]
-  all_goals obtain ⟨hq0, hQ0, hae, rfl, rfl, hforb, hD⟩ := ‹st.1.quit = false ∧ _›
+  all_goals obtain ⟨hforb, hD⟩ := ‹ForbFits forb.toList ∧ _›
   all_goals first
-    | exact wordsBlockInvariant_init hae hq0 hQ0 hforb
+    | exact wordsBlockInvariant_init ‹_› ‹_› ‹_› hforb
     | exact BlockPost.of_eq_some ‹_› ‹_›
     | exact BlockPost.of_eq_none_words ‹_› ‹_›
     | exact wordsBlockInvariant_post_of_quit ‹_› ‹_› ‹_› ‹_›
     | exact wordsBlockInvariant_append_of_eq ‹_› ‹_› ‹_› ‹_› ‹_›
-    | exact wordsBlockInvariant_append_of_ne ‹_› ‹_› ‹_› ‹_› ‹_›
-    | exact (wordsBlockInvariant_pre_denWord hforb ‹_›).1 _ ‹_›
-    | exact (wordsBlockInvariant_pre_denWord hforb ‹_›).2.1
-    | rfl
+    | vc_leaf wordsBlockInvariant_append_of_ne ‹_› ‹_› ‹_› ‹_› ‹_›
+    | vc_leaf wordsBlockInvariant_pre_denWord hforb ‹_›
     | exact (wordsBlockInvariant_pre_walk hD ‹_› ‹_›).1
     | exact (wordsBlockInvariant_pre_walk hD ‹_› ‹_›).2.1
     | exact (wordsBlockInvariant_pre_walk hD ‹_› ‹_›).2.2 _ ‹_›
@@ -1033,7 +1031,8 @@ theorem findDecision_spec (decs : Array Decision) (i : Nat) :
     | exact ⟨by lia, fun j h1 h2 ↦ absurd h2 (by lia)⟩
     | (rename_i hi h
        obtain ⟨rfl, h⟩ := h
-       exact findDecision_back ‹_ ∧ _›.2 hi h)
+       have h' := findDecision_back ‹0 < decs.size ∧ _›.2 hi h
+       first | exact h'.1 | exact h'.2)
     | (rename_i hi h
        exact ⟨h.2.1, Nat.le_of_not_lt hi, h.2.2⟩)
 

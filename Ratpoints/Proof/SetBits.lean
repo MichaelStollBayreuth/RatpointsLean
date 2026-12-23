@@ -93,7 +93,7 @@ theorem ctz_spec (w : UInt64) : ⦃ w ≠ 0 ⦄ ctz w ⦃ fun t ↦ t = w.toBitV
     UInt64.toNat_ctz_lt, BitVec.shiftRight_add]
 
 theorem run_ctz {w : UInt64} (hw : w ≠ 0) : Id.run (ctz w) = w.toBitVec.ctz.toNat :=
-  Std.WP.Id.of_run_eq_wp rfl _ ((ctz_spec w).le_wp hw)
+  Std.WP.Id.of_run_eq_wp (prog := ctz w) rfl _ ((ctz_spec w).le_wp hw)
 
 /-! ### The walks through the set bits of a word -/
 

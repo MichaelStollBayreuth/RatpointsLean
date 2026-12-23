@@ -720,15 +720,15 @@ theorem andRows_spec (specs : List SieveSpec) (mgs : List Nat) (small : Bool) (c
       AndRowsPacketInvariant small cw w0 n l s mg periods d
   all_goals first
     | solve_by_elim [andRowsFillInvariant_zero,
-        AndRowsFillInvariant.append_fillBitArray, AndRowsFillInvariant.andRowsLoopInvariant]
+        AndRowsFillInvariant.append_fillBitArray, AndRowsFillInvariant.andRowsLoopInvariant,
+        AndRowsLoopInvariant.andRowsHeadInvariant, AndRowsStartInvariant.append_andBitArray_period,
+        AndRowsStartInvariant.append_andBitArray_tail]
     | exact AndRowsLoopInvariant.getElem!_eq ‹_› ‹_›
     | exact absurd ‹_› (AndRowsLoopInvariant.next?_ne_none ‹_› ‹_› ‹_›)
-    | exact AndRowsLoopInvariant.andRowsHeadInvariant ‹_› ‹_› ‹_› ‹_›
     | exact AndRowsStartInvariant.append_andBitArray_sub ‹_› ‹_› (by lia)
-    | exact AndRowsStartInvariant.append_andBitArray_period ‹_› ‹_› ‹_›
-    | exact AndRowsStartInvariant.append_andBitArray_tail ‹_› ‹_›
-    | exact AndRowsLoopInvariant.push ‹_› ‹_› ‹_› ‹_› ‹_› (by simp [Nat.add_assoc] <;> lia)
-    | exact AndRowsStartInvariant.of_eq ‹_› (by simp [Nat.add_mul, Nat.add_assoc]; done)
+    | exact AndRowsLoopInvariant.push ‹_› ‹_› ‹_› ‹_› ‹_›
+        (by simp +zetaDelta [Nat.add_assoc] <;> lia)
+    | exact AndRowsStartInvariant.of_eq ‹_› (by simp +zetaDelta [Nat.add_mul, Nat.add_assoc]; done)
 
 /-! ### The check of a numerator and the set bits of a word -/
 

@@ -222,9 +222,9 @@ theorem initFourLoop_spec (isfs : Array Bool) (p d4 : Nat) (w : UInt64)
   · Variant.ofMeasure fun s : UInt64 × Nat × Nat × Nat × Nat × Nat ↦ hi - s.2.2.2.2.2
   all_goals try vc_simp
   all_goals first
-    | exact fourInvariant_zero isfs ‹_›
+    | exact fourInvariant_zero isfs ⟨rfl, rfl, ‹_›⟩
     | vc_leaf FourInvariant.post _
-    | exact FourInvariant.add_four ‹_› ‹_› ‹_›
+    | vc_leaf FourInvariant.add_four ⟨rfl, rfl, ‹_›⟩ ‹_› ‹_›
     | exact FourInvariant.exit ‹_› ‹_›
 
 /-! ### The bits left over -/
@@ -540,8 +540,8 @@ theorem sieve1Rows_spec (p : Nat) (help0 help1 : UInt64) :
       PatternBits g p 64 (diffShift p) help1 → RotInvariant g p (diffShift p) done.length st
   all_goals first
     | exact rotInvariant_init ‹_› _ ‹_› ‹_›
-    | exact RotInvariant.post ‹_› ‹_› _ ‹_› ‹_›
-    | exact RotInvariant.append ‹_› ‹_› ‹_›
+    | exact RotInvariant.post (st := (_, _, _)) ‹_› ‹_› _ ‹_› ‹_›
+    | exact RotInvariant.append ‹_› ‹_› ‹_› _ ‹_› ‹_›
 
 /-- One doubling `x | x << i` of the pattern of period `p ∣ i` in the bits below `i < 64`. -/
 theorem PatternBits.or_shiftLeft_self {g : Nat → Bool} {p i : Nat} {x : UInt64} (hpi : p ∣ i)
@@ -644,7 +644,7 @@ theorem sieveInit1_spec (t : Entry) (ref : EntryRef) (b : Nat) (store : RowStore
   all_goals try vc_simp
   all_goals first
     | exact doubleInvariant_init_of_pre ‹_› ‹_›
-    | exact PatternDoubleInvariant.or_shiftLeft ‹_› ‹_›
+    | vc_leaf PatternDoubleInvariant.or_shiftLeft ‹_› ‹_›
     | exact PatternDoubleInvariant.exit ‹_› ‹_›
     | lia
     | vc_leaf sieveInit1_post (store := store) (ref := ref) _ _ _ _ _
@@ -722,8 +722,8 @@ theorem sieve2Word_spec (t : Entry) (d d4 n ab ab1 ab2 ab3 : Nat) :
   vcgen [sieve2Word] invariants
   | inv1 _ _ i _ _ _ _ _ => fun done _ st ↦ RestInvariant t.isFSquare t.p d ab i done.length st
   all_goals first
-    | exact sieve2Word_rest_init ‹_› ‹_›
-    | vc_leaf sieve2Word_post _ _ _
+    | exact sieve2Word_rest_init ⟨⟨‹_›, ‹_›, rfl⟩, ‹_›⟩ ‹_›
+    | vc_leaf sieve2Word_post ⟨⟨‹_›, ‹_›, rfl⟩, ‹_›⟩ _ _
     | (refine RestInvariant.append_initBit ?_ ‹_› ‹_›; grind)
     | grind
 
@@ -808,7 +808,7 @@ theorem sieve2Pattern_spec (t : Entry) (b : Nat) (help : Vector UInt64 (t.p / 64
     | exact patInvariant_init help ‹_›
     | exact PatInvariant.post ‹_›
     | vc_leaf PatInvariant.pre _ _ _
-    | exact PatInvariant.set! (by lia) ‹_› ‹_› ‹_›
+    | exact PatInvariant.set! (st := (_, _, _, _, _)) (r := (_, _, _, _, _)) (by lia) ‹_› ‹_› ‹_›
 
 /-- The ring of `CODE_INIT_SIEVE2` at the bit `s` of the pattern with the cursor `a1 ≤ wp`: word
 `a1` holds the `ds` bits from `s` on, and word `(a1 + 1 + k) mod (wp + 1)` the 64 bits from
@@ -983,9 +983,9 @@ theorem sieve2Rows_spec (p : Nat) (help : Vector UInt64 (p / 64 + 2)) :
   all_goals first
     | exact fun _ hj ↦ absurd hj (Nat.not_lt_zero _)
     | vc_leaf ringState_init _
-    | exact RingState.post ‹_› ‹_› _ ‹_›
     | vc_leaf RingState.append _ (by lia) _ _
-    | exact RowWords.copy ‹_› ‹_› ‹_›
+    | exact RowWords.copy ‹_› ‹_› ‹_› _ ‹_›
+    | exact RingState.post ‹_› ‹_› _ ‹_›
 
 theorem sieveInit2_post {t : Entry} {ref : EntryRef} {b : Nat} {store : RowStore}
     {help : Vector UInt64 (t.p / 64 + 2)} {si si' : Vector UInt64 ((t.p + chunk - 1) * rbaPack)}

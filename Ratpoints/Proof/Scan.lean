@@ -246,10 +246,10 @@ theorem walkWord_spec (w : Thunk (List Int)) (d b : Nat) (fl : CheckFlags)
     | exact walkWhileInvariant_self (walkDeliveryInvariant_zero _ _ _ _ ‹_›)
     | exact bne_iff_ne.mp ‹_›
     | exact WalkDeliveryInvariant.exit ‹_› ‹_›
-    | exact WalkDeliveryInvariant.and_sub_one_of_accepted ‹_› ‹_› ‹_› (congrArg Prod.fst ‹_›)
+    | vc_leaf WalkDeliveryInvariant.and_sub_one_of_accepted ‹_› ‹_› ‹_› (congrArg Prod.fst ‹_›)
     | exact WalkDeliveryInvariant.eq_deliver_of_accepted_of_quit ‹_› ‹_› ‹_›
         (congrArg Prod.fst ‹_›)
-    | exact WalkDeliveryInvariant.and_sub_one_of_not_accepted ‹_› ‹_›
+    | vc_leaf WalkDeliveryInvariant.and_sub_one_of_not_accepted ‹_› ‹_›
         (not_fst_eq_true_of_eq ‹_› ‹_›)
     | exact WalkDeliveryInvariant.eq_deliver_of_exit ‹_›
     | exact ‹_›
@@ -864,8 +864,8 @@ private theorem scanPiece_spec_getLsbD (w : Thunk (List Int)) (d b : Nat) (fl : 
     | exact ScanPieceInvariant.quit_eq_false ‹_›
     | exact StageFits.mono ‹_ ∧ _›.2 (by lia) (by lia)
     | exact ScanPieceInvariant.eq_deliver_of_quit ‹_› ‹_› ‹_›
-    | exact ScanPieceInvariant.add_one_of_siftBitArray ‹_› ‹_› ‹_› ‹_›
-    | exact ScanPieceInvariant.add_one_of_isZeroAt ‹_› ‹_› ‹_›
+    | vc_leaf ScanPieceInvariant.add_one_of_siftBitArray ‹_› ‹_› ‹_› ‹_›
+    | vc_leaf ScanPieceInvariant.add_one_of_isZeroAt ‹_› ‹_› ‹_›
     | grind [scanPieceSentinelInvariant_zero, scanPieceInvariant_zero, → ScanPieceInvariant.le]
 
 /-- The loop over the zero bit arrays ends at the sentinel at the latest, so that both loops of the
@@ -884,9 +884,10 @@ theorem scanPiece_spec (w : Thunk (List Int)) (d b : Nat) (fl : CheckFlags)
       r'.1 = r.deliver process ((((List.range (n * rbaLength)).map fun k : Nat ↦
         rbaLength * w0 + k).filter keep).flatMap
           fun j ↦ acceptedPoints w d b fl checks (cl.numerator j)) ⦄ :=
-  ⟨fun pre keep hkeep ↦ by
-    rw [(scanPiece_spec_getLsbD process w d b fl specs mgs small checks cl w0 n surv r cnt).le_wp
-      pre,
+  ⟨fun pre ↦ (Std.WP.Id.wp_apply_eq ..).mpr fun keep hkeep ↦ by
+    rw [(Std.WP.Id.wp_apply_eq ..).mp
+      ((scanPiece_spec_getLsbD process w d b fl specs mgs small checks cl w0 n surv r cnt).le_wp
+        pre),
       bitNumbers_eq_filter hkeep, rbaLength_eq, Nat.mul_left_comm]⟩
 
 end Sieve

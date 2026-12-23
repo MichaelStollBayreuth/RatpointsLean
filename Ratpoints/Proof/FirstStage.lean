@@ -318,8 +318,8 @@ theorem wrapStart_spec (st stop p : Nat) :
   all_goals first
     | exact ⟨rfl, nofun⟩
     | exact WrapStartInvariant.post ‹_›
-    | exact WrapStartInvariant.sub ‹_› ‹_› ‹_›
-    | exact WrapStartInvariant.exit ‹_› ‹_› ‹_›
+    | vc_leaf WrapStartInvariant.sub ‹_› ‹_› ⟨‹_›, rfl⟩
+    | exact WrapStartInvariant.exit ‹_› ⟨‹_›, rfl⟩ ‹_›
 
 /-! ### One chunk -/
 
@@ -423,23 +423,25 @@ theorem chunkSieve_spec (sv : Array SieveSpec) (cw : UInt64) :
     ⦃ 0 < sv.size ∧ ∀ s ∈ sv, 0 < s.p ∧ s.stop = s.p ⦄ chunkSieve sv cw
     ⦃ fun r ↦ (∀ j < chunk, ∀ κ < rbaPack, r.1[rbaPack * j + κ]! = partialReg sv.toList cw j κ) ∧
       r.2.toList = sv.toList.map (SieveSpec.advance chunk) ⦄ := by
+  rename Array SieveSpec => sv0
   vcgen [chunkSieve] invariants
   | inv1 => fun done _ regs ↦ ∀ j < done.length, ∀ κ < rbaPack,
-      regs[rbaPack * j + κ]! = partialReg (sv.toList.take 1) cw j κ
-  | inv2 => fun done _ s ↦ ChunkModInvariant sv cw (1 + done.length) s.1 s.2
+      regs[rbaPack * j + κ]! = partialReg (sv0.toList.take 1) cw j κ
+  | inv2 => fun done _ s ↦ ChunkModInvariant sv0 cw (1 + done.length) s.1 s.2
   | inv3 _ _ k _ _ _ _ _ => fun done _ regs ↦
-      RegsInvariant sv cw chunk k done.length (fun j ↦ j) regs
+      RegsInvariant sv0 cw chunk k done.length (fun j ↦ j) regs
   all_goals first
     | exact absurd ‹_ < ([] : List Nat).length› (Nat.not_lt_zero _)
     | vc_leaf chunkSieve_pre_zero _
-    | exact chunkModInvariant_init ‹_› ‹_›
+    | exact chunkModInvariant_init ‹_› rfl
     | vc_leaf ChunkModInvariant.post _ _ (Array.size_set! ..)
     | exact ChunkModInvariant.regsInvariant ‹_› ‹_›
     | vc_leaf chunkSieve_pre_cur _ _ _ (Array.size_set! ..)
-    | exact RegsInvariant.chunkModInvariant ‹_› ‹_› ‹_› ‹_› (Array.size_set! ..)
-    | exact RegsInvariant.append_andBitArray ‹_› (Array.size_set! ..)
+    | exact RegsInvariant.chunkModInvariant ‹_› ‹_› ‹_› rfl (Array.size_set! ..)
+    | exact RegsInvariant.append_andBitArray (f := fun j ↦ j) ‹_› (Array.size_set! ..)
         (ChunkModInvariant.getElem!_eq ‹_› ‹_› (Array.size_set! ..)) rfl (Nat.le_refl _) ‹_› ‹_›
-    | exact getElem!_loadBitArray_take_one ‹0 < sv.size ∧ _›.1 (Nat.le_refl _) ‹_› rfl ‹_›
+    | exact getElem!_loadBitArray_take_one (f := fun j ↦ j) ‹0 < sv0.size ∧ _›.1 (Nat.le_refl _)
+        ‹_› rfl ‹_› _ ‹_› _ ‹_›
 
 /-! ### The whole chunks of a piece -/
 
@@ -587,7 +589,7 @@ theorem andChunks_spec (specs : List SieveSpec) (w0 : Int) (sv : Array SieveSpec
     | vc_leaf chunkSieve_pre_of_andChunksInvariant _ _
     | exact storeChunkInvariant_init ‹_›
     | exact StoreChunkInvariant.append_storeBitArray ‹_› ‹_› ‹_› ‹_› ‹_›
-    | exact AndChunksInvariant.add_chunk ‹_› ‹_› ‹_› ‹_› ‹_›
+    | vc_leaf AndChunksInvariant.add_chunk ‹_› ‹_› ‹_› ‹_› ‹_›
     | exact AndChunksInvariant.exit ‹_› ‹_›
 
 /-! ### One leg over the tail -/
@@ -657,9 +659,10 @@ theorem tailLeg_spec (w off : Nat) {m : Nat} (surv : Vector UInt64 m) (base : Na
     | exact RegsStored.length_toList ‹_›
     | exact RegsStored.append_storeBitArray ‹_› ‹_› ‹_› ‹_›
     | exact regsInvariant_init ‹_› ‹_›
-    | exact RegsInvariant.next ‹_› ‹_›
+    | exact RegsInvariant.next ‹_› ‹_› _ ‹_› _ ‹_›
     | exact RegsInvariant.append_andBitArray ‹_› rfl rfl (Nat.add_assoc ..) ‹_ ∧ w ≤ 8›.2 ‹_› ‹_›
     | exact getElem!_loadBitArray_take_one ‹_ ∧ w ≤ 8›.1 ‹_ ∧ w ≤ 8›.2 ‹_› (Nat.add_assoc ..) ‹_›
+        _ ‹_› _ ‹_›
 
 /-! ### The tail -/
 
@@ -735,6 +738,7 @@ theorem tailLegs_spec (sv : Array SieveSpec) (cw : UInt64) (full n : Nat) {m : N
   rw [e3] at h3
   have h4 := h3.leg (g := n - full &&& 1 ≠ 0) pre.2.2 (by decide) Iff.rfl f1
   rw [e4] at h4
+  refine (Std.WP.Id.wp_apply_eq ..).mpr ?_
   change RegsStored sv cw full full (full + (n - full)) surv (Id.run (tailLegs sv cw full n surv))
   rw [run_tailLegs]
   exact h4⟩

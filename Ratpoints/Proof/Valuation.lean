@@ -94,17 +94,17 @@ theorem valuation_spec (n : ℤ) (p : ℕ) :
   · .ofMeasure fun s : ℕ × ℕ × ℕ ↦ s.1
   all_goals try vc_simp
   all_goals first
-    | exact .inl ⟨‹_›, trivial⟩
+    | exact .inl ‹_›
     | exact valuationInvariant_div_mod ‹_›
     | exact .inr ⟨‹_›, ‹ValuationInvariant _ _ true _›.exists_eq⟩
-    | exact ValuationInvariant.add_one ‹_› ‹_› ‹_› ‹_›
+    | vc_leaf ValuationInvariant.add_one ‹_› ‹_› ‹_› ‹_›
     | exact ValuationInvariant.exit ‹_› ‹_›
 
 /-- The result of `Ratpoints.Setup.valuation` as its own value, for the contracts of the loops that
 bind it and read it through `Ratpoints.Setup.exists_eq_run_valuation` and its corollaries. -/
 theorem valuation_value (n : ℤ) (p : ℕ) :
     ⦃ True ⦄ valuation n p ⦃ fun r ↦ r = Id.run (valuation n p) ⦄ :=
-  ⟨fun _ ↦ rfl⟩
+  ⟨fun _ ↦ (Std.WP.Id.wp_apply_eq ..).mpr rfl⟩
 
 /-- `Ratpoints.Setup.valuation_spec` for `n ≠ 0` as a plain statement, which the proofs use without
 the program logic, with `p ∤ m` for the remainder `≠ 0`. -/

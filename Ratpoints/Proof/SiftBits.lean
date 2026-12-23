@@ -230,18 +230,16 @@ theorem siftPiece_spec (w : Thunk (List Int)) (d b : Nat) (fl : CheckFlags) (sp1
               fun j ↦ acceptedPoints w d b fl checks (cl.numerator j)) ⦄ := by
   vcgen [siftPiece]
   all_goals first
-    | exact ‹r.quit = false ∧ _›.1
-    | exact stageFits_drop ‹r.quit = false ∧ maskHigh < rbaLength ∧ _›.2.2
-        (smallFits_decide w0 n) sp1
+    | exact ‹r.quit = false›
+    | exact stageFits_drop ⟨‹_›, rfl⟩ (smallFits_decide w0 n) sp1
     | exact ‹1 < chunk ∧ chunk ≤ 16›.2
-    | exact stageFits_take ‹r.quit = false ∧ maskHigh < rbaLength ∧ _›.2.2
-        (smallFits_decide w0 n) sp1
-    | exact IsMasked.eq_deliver ‹_› (isMasked_clearHighBits_clearLowBits _ _
-        ‹r.quit = false ∧ maskHigh < rbaLength ∧ _›.2.1) ‹_› ‹_› ‹_›
+    | exact stageFits_take ⟨‹_›, rfl⟩ (smallFits_decide w0 n) sp1
+    | exact IsMasked.eq_deliver ‹_›
+        (isMasked_clearHighBits_clearLowBits _ _ ‹maskHigh < rbaLength›) ‹_› ‹_› ‹_›
     | exact IsMasked.eq_deliver ‹_› (isMasked_clearLowBits _ _ (Decidable.of_not_not ‹_›)) ‹_› ‹_›
         ‹_›
     | exact IsMasked.eq_deliver ‹_› (isMasked_clearHighBits _ (Decidable.of_not_not ‹_›)
-        ‹r.quit = false ∧ maskHigh < rbaLength ∧ _›.2.1) ‹_› ‹_› ‹_›
+        ‹maskHigh < rbaLength›) ‹_› ‹_› ‹_›
     | exact IsMasked.eq_deliver ‹_› (isMasked_self _ _ (Decidable.of_not_not ‹_›)
         (Decidable.of_not_not ‹_›)) ‹_› ‹_› ‹_›
 
@@ -348,15 +346,15 @@ theorem siftPiece_counters_spec (w : Thunk (List Int)) (d b : Nat) (fl : CheckFl
               classBit cl.bits j && sfs.all (·.2 j)).map cl.numerator) ⦄ := by
   vcgen [siftPiece, scanPiece_counters_spec]
   all_goals first
-    | exact stageFits_drop ‹maskHigh < rbaLength ∧ _›.2 (smallFits_decide w0 n) sp1
+    | exact stageFits_drop ⟨‹_›, rfl⟩ (smallFits_decide w0 n) sp1
     | exact ‹1 < chunk ∧ chunk ≤ 16›.2
-    | exact stageFits_take ‹maskHigh < rbaLength ∧ _›.2 (smallFits_decide w0 n) sp1
-    | exact IsMasked.eq_counters ‹_› (isMasked_clearHighBits_clearLowBits _ _ ‹_ ∧ _›.1) ‹_› ‹_›
-        ‹_› ‹_›
+    | exact stageFits_take ⟨‹_›, rfl⟩ (smallFits_decide w0 n) sp1
+    | exact IsMasked.eq_counters ‹_›
+        (isMasked_clearHighBits_clearLowBits _ _ ‹maskHigh < rbaLength›) ‹_› ‹_› ‹_› ‹_›
     | exact IsMasked.eq_counters ‹_› (isMasked_clearLowBits _ _ (Decidable.of_not_not ‹_›)) ‹_›
         ‹_› ‹_› ‹_›
     | exact IsMasked.eq_counters ‹_› (isMasked_clearHighBits _ (Decidable.of_not_not ‹_›)
-        ‹_ ∧ _›.1) ‹_› ‹_› ‹_› ‹_›
+        ‹maskHigh < rbaLength›) ‹_› ‹_› ‹_› ‹_›
     | exact IsMasked.eq_counters ‹_› (isMasked_self _ _ (Decidable.of_not_not ‹_›)
         (Decidable.of_not_not ‹_›)) ‹_› ‹_› ‹_› ‹_›
 
@@ -533,9 +531,10 @@ private theorem siftPiece_spec_reads (w : Thunk (List Int)) (d b : Nat) (fl : Ch
     ⦃ fun r' ↦ PieceResult process (fun j ↦ acceptedPoints w d b fl checks (cl.numerator j)) b
         checks cl (fun j ↦ (sfs.take sp1).all (·.2 j)) (fun j ↦ sfs.all (·.2 j)) w0 n maskLow
         maskHigh r r'.1 cnt r'.2 ⦄ :=
-  ⟨fun pre ↦ ⟨(siftPiece_spec process w d b fl sp1 specs mgs checks cl w0 n maskLow maskHigh r
-    cnt).le_wp pre sfs hspecs hsfs, (siftPiece_counters_spec process w d b fl sp1 specs mgs checks
-      cl w0 n maskLow maskHigh r cnt).le_wp pre.2 sfs hspecs hsfs⟩⟩
+  ⟨fun pre ↦ (Std.WP.Id.wp_apply_eq ..).mpr ⟨(Std.WP.Id.wp_apply_eq ..).mp ((siftPiece_spec process
+    w d b fl sp1 specs mgs checks cl w0 n maskLow maskHigh r cnt).le_wp pre) sfs hspecs hsfs,
+      (Std.WP.Id.wp_apply_eq ..).mp ((siftPiece_counters_spec process w d b fl sp1 specs mgs checks
+        cl w0 n maskLow maskHigh r cnt).le_wp pre.2) sfs hspecs hsfs⟩⟩
 
 /-- The invariant of the loop of `Ratpoints.Sieve.siftBits` over the pieces, for the bits from
 `low` to `high` of the packing of the class `cl`, the tests `keep1` and `keep` of the bits that the
@@ -787,18 +786,15 @@ private theorem siftBits_spec_reads (w : Thunk (List Int)) (d b A : Nat) (fl : C
       checks cl (fun j ↦ (sfs.take sp1).all (·.2 j)) (fun j ↦ sfs.all (·.2 j)) low high r cnt
   · .ofMeasure fun s ↦ (high / rbaLength + 1 - s.2.2.2.2.1).toNat
   all_goals (subst_vars; try vc_simp [SiftBitsWhileInvariant, reduceCtorEq, false_and, or_false,
-    false_or, true_and, and_false, Option.some.injEq, Option.map_some, Option.map_none])
+    false_or, true_and, and_false, Option.some.injEq, Option.map_some, Option.map_none, ↓reduceIte])
+  all_goals try simp only [maskHigh, ↓reduceIte] at *
   all_goals first
     | exact SiftBitsInvariant.quit_eq_false ‹_ ∧ _ ∧ _›.2.2
     | vc_leaf SiftBitsInvariant.quit_eq_false_and _ hfits (by (try split) <;> lia [rbaLength_pos])
-    | have : ¬high / rbaLength + 1 < _ := ‹_›
-      first
-        | exact SiftBitsInvariant.append_of_not_lt ‹_› ‹_› ‹_› ‹_› ‹_›
-        | exact SiftBitsInvariant.eq_deliver_of_quit_of_not_lt ‹_› ‹_› ‹_› ‹_›
-    | have : high / rbaLength + 1 < _ := ‹_›
-      first
-        | exact SiftBitsInvariant.append_of_lt ‹_› ‹_› ‹_› ‹_›
-        | exact SiftBitsInvariant.eq_deliver_of_quit_of_lt ‹_› ‹_› ‹_› ‹_›
+    | vc_leaf SiftBitsInvariant.append_of_not_lt ‹_› ‹_› ‹_› ‹_› ‹_›
+    | exact SiftBitsInvariant.eq_deliver_of_quit_of_not_lt ‹_› ‹_› ‹_› ‹_›
+    | vc_leaf SiftBitsInvariant.append_of_lt ‹_› ‹_› ‹_› ‹_›
+    | exact SiftBitsInvariant.eq_deliver_of_quit_of_lt ‹_› ‹_› ‹_› ‹_›
     | vc_leaf SiftBitsInvariant.post _ _
     | vc_leaf eq_deliver_and_eq_add_of_not_le _
     | grind [siftBitsInvariant_init, SiftBitsInvariant.exit_of_not_lt]
@@ -824,8 +820,10 @@ theorem siftBits_spec (w : Thunk (List Int)) (d b A : Nat) (fl : CheckFlags) (sp
             fun j ↦ acceptedPoints w d b fl checks (cl.numerator j)) ∧
           (r'.1.quit = false → r'.2 = cnt + bitsCounts b checks cl
             (fun j ↦ (sfs.take sp1).all (·.2 j)) (fun j ↦ sfs.all (·.2 j)) low high) ⦄ :=
-  ⟨fun ⟨hr, hA, hfits, hmg⟩ _ hspecs hsfs ↦ (siftBits_spec_reads process w d b A fl sp1 specs mgs
-    checks cl low high r cnt hA hfits hmg hspecs hsfs).le_wp hr⟩
+  ⟨fun ⟨hr, hA, hfits, hmg⟩ ↦ (Std.WP.Id.wp_apply_eq ..).mpr fun _ hspecs hsfs ↦
+    (Std.WP.Id.wp_apply_eq (siftBits process w d b A fl sp1 specs mgs checks cl low high r cnt)
+      ..).mp ((siftBits_spec_reads process w d b A fl sp1 specs mgs checks cl low high r cnt hA
+        hfits hmg hspecs hsfs).le_wp hr)⟩
 
 end Sieve
 

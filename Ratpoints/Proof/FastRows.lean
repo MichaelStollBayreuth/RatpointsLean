@@ -203,14 +203,16 @@ theorem bit_of_all {a : ByteArray} (h : a.data.all (· == 0) = true) (j : ℕ) :
 
 theorem bit_andShr (acc row : ByteArray) (s j : ℕ) :
     bit (andShr acc row s) j = (bit acc j && bit row (j + s)) := by
-  rw [andShr, ← bit_mapIdx_and_shrByte]
+  dsimp only [andShr]
+  rw [← bit_mapIdx_and_shrByte]
   split_ifs with h
-  · rw [bit_of_all h, bit_of_le (by simp)]
+  · rw [bit_of_all (a := ⟨acc.data.mapIdx fun i x ↦ x &&& shrByte row s i⟩) h,
+      bit_of_le (by simp)]
   · rfl
 
 theorem size_andShr_eq_zero_or_eq_size (acc row : ByteArray) (s : ℕ) :
     (andShr acc row s).size = 0 ∨ (andShr acc row s).size = acc.size := by
-  rw [andShr]
+  dsimp only [andShr]
   split_ifs
   · exact .inl rfl
   · exact .inr (Array.size_mapIdx ..)
@@ -310,7 +312,8 @@ theorem mem_setBitsFrom (a : ByteArray) {fuel j : ℕ} (h : 8 * a.size ≤ j + f
     simp only [setBitsFrom, List.not_mem_nil, false_iff, not_and]
     exact fun _ ↦ by rw [bit_of_le (by lia)]; exact Bool.false_ne_true
   | succ fuel ih =>
-    rw [setBitsFrom, nextSet]
+    dsimp only [setBitsFrom]
+    rw [nextSet]
     split_ifs with hk
     · rw [List.mem_cons, ih (by lia [le_nextSetSpec a hk])]
       refine ⟨fun h' ↦ h'.elim (fun ht ↦ ht ▸ ⟨le_nextSetSpec a hk, bit_nextSetSpec a hk⟩)
@@ -332,7 +335,8 @@ theorem le_of_mem_setBitsFrom (a : ByteArray) {fuel j t : ℕ} (h : t ∈ setBit
   induction fuel generalizing j with
   | zero => simp [setBitsFrom] at h
   | succ fuel ih =>
-    rw [setBitsFrom, nextSet] at h
+    dsimp only [setBitsFrom] at h
+    rw [nextSet] at h
     split_ifs at h with hk
     · rcases List.mem_cons.mp h with rfl | h
       · exact le_nextSetSpec a hk
@@ -343,7 +347,7 @@ theorem nodup_setBitsFrom (a : ByteArray) (fuel j : ℕ) : (setBitsFrom a fuel j
   induction fuel generalizing j with
   | zero => exact List.nodup_nil
   | succ fuel ih =>
-    rw [setBitsFrom]
+    dsimp only [setBitsFrom]
     split_ifs
     · exact List.nodup_cons.mpr ⟨fun h ↦ by lia [le_of_mem_setBitsFrom a h], ih _⟩
     · exact List.nodup_nil
@@ -538,7 +542,8 @@ theorem bit_baseRow {T : Table} (hm : 0 < T.m) {r : ℕ} (hone : ∀ i : ℕ, T.
   rw [bit_extract_repeatBytes (hn _) hj, size_windowBytes, ByteArray.size_emptyWithCapacity,
     zero_add, bit_windowBytes_zero _ hm _ (by lia [Nat.mod_lt (j / 8) hm]),
     show (8 * (j / 8 % T.m) + j % 8) / 8 = j / 8 % T.m by lia,
-    show (8 * (j / 8 % T.m) + j % 8) % 8 = j % 8 by lia, Table.admits]
+    show (8 * (j / 8 % T.m) + j % 8) % 8 = j % 8 by lia]
+  dsimp only [Table.admits]
   generalize 8 * (j / 8 % T.m) % T.m + j % 8 = j₂ at hj₂ hmod ⊢
   split_ifs
   · rw [bit_stepBytes_zero hone (Nat.mod_lt _ hm) _ _ hj₂, ByteArray.get!_eq_getElem!,

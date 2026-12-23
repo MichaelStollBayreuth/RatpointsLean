@@ -151,12 +151,13 @@ theorem siftDen_spec {σ : Type} (process : Int → Int → Int → σ → Answe
     ⦃ fun st' ↦ BlockPost process (RunWords cls iv H bLow bHigh)
         (denPoints c d H fl (entries.take sp3))
         (denCounts H sp1 entries magics cls iv sp2 sp3) (·.Fits entries) [b] st st' ⦄ := by
-  refine ⟨fun ⟨⟨hb1, hb2, hbits⟩, hq, hQ⟩ ↦ ?_⟩
+  refine ⟨fun ⟨⟨hb1, hb2, hbits⟩, hq, hQ⟩ ↦ (Std.WP.Id.wp_apply_eq ..).mpr ?_⟩
   obtain ⟨pos, hpos, hpf⟩ := hw.offsetsFor.take sp2 (b % 64) (Nat.mod_lt _ (by decide)) hbits
   have hmgs : magics.toList.take sp2 = (entries.take sp2).map (magic ·.p) := by
     rw [hw.magics_eq, List.map_take]
   have hbp := hmgs ▸ fillBpList_eq_map (b := b) (forall_mem_of_packedFor hpf)
-  have hs := (sift_spec process c d H A b fl sp1 (entries.take sp2) (magics.toList.take sp2)
+  have hs := (Std.WP.Id.wp_apply_eq ..).mp <| (sift_spec process c d H A b fl sp1
+    (entries.take sp2) (magics.toList.take sp2)
     (fillBpList b cls[b % 64]!.k (entries.take sp2) (magics.toList.take sp2)) cls[b % 64]! offsets
     ((entries.drop sp2).take (sp3 - sp2)) ((magics.toList.drop sp2).take (sp3 - sp2)) iv st.2.1
     st.1 st.2.2).le_wp
@@ -367,10 +368,12 @@ theorem runBlock_spec {σ : Type} (process : Int → Int → Int → σ → Answ
             (denPoints c d H fl (entries.take decs[Id.run (findDecision decs i)]!.sp3) x))) ∧
         (res.1.quit = false →
           res.2.2 = blockReport H sp1 entries magics cls db shape iv bLow bHigh decs i) ⦄ :=
-  ⟨fun ⟨hr, hA, hw, hdb, hdec, hplan, hforb, hi, hbLow, hbHigh, hH, hs, ht⟩ ↦ by
+  ⟨fun ⟨hr, hA, hw, hdb, hdec, hplan, hforb, hi, hbLow, hbHigh, hH, hs, ht⟩ ↦
+    (Std.WP.Id.wp_apply_eq ..).mpr <| by
     subst hplan
     have hwf := (Std.WP.Id.of_run_eq_wp rfl _ ((shape.blockPlan_spec bLow bHigh).le_wp trivial)).1
-    have h := (Shape.blockLoop_spec process shape _ _ (RunWords cls iv H bLow bHigh)
+    have h := (Std.WP.Id.wp_apply_eq ..).mp <| (Shape.blockLoop_spec process shape _ _
+      (RunWords cls iv H bLow bHigh)
       (denPoints c d H fl (entries.take decs[Id.run (findDecision decs i)]!.sp3))
       (denCounts H sp1 entries magics cls iv decs[Id.run (findDecision decs i)]!.sp2
         decs[Id.run (findDecision decs i)]!.sp3) (·.Fits entries)

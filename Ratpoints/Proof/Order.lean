@@ -66,7 +66,7 @@ theorem pos_of_mem_binaryDivisors {n H e : ℕ} (he : e ∈ binaryDivisors n H) 
 theorem le_and_le_of_mem_searchDenominators {maxDiv H b : ℕ} {c : List ℤ}
     (hb : b ∈ searchDenominators maxDiv c H) :
     1 ≤ b ∧ b ≤ H := by
-  rw [searchDenominators] at hb
+  dsimp only [searchDenominators] at hb
   split_ifs at hb
   · obtain ⟨hb, hbH⟩ := List.mem_filter.mp hb
     obtain ⟨e, he, k, hk, rfl⟩ := by simpa using hb

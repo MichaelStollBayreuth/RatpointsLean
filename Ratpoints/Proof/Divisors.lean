@@ -217,8 +217,8 @@ theorem exists_eq_mul_mul_of_sq_eq_binaryForm_of_odd {c : List ℤ} (hd : degree
   have : Fact p.Prime := ⟨hpp⟩
   have hev := even_of_sq_eq_binaryForm_of_odd hd hc hab hy
   rw [← Nat.factorization_def _ hpp, ← hks,
-    Nat.factorization_mul (left_ne_zero_of_mul (hks ▸ hb)) hs.ne_zero, Finsupp.add_apply,
-    Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul,
+    Nat.factorization_mul (left_ne_zero_of_mul (hks ▸ hb)) hs.ne_zero, add_apply,
+    Nat.factorization_pow, smul_apply, smul_eq_mul,
     Nat.factorization_eq_one_of_squarefree hs hpp hps] at hev
   exact Nat.not_even_iff_odd.mpr ⟨_, rfl⟩ hev
 
@@ -512,10 +512,12 @@ in increasing order, each with its valuation. -/
 theorem factorLcf_spec (w : ℕ) :
     ⦃ 0 < w ⦄ factorLcf w
     ⦃ fun r ↦ (r.2 = 1 ↔ FactorsByTrialDivision w) ∧ (r.2 = 1 → IsFactorization w r.1) ⦄ := by
+  -- the program's `let mut w` would shadow the argument in the invariants
+  rename' w => w0
   vcgen [factorLcf, valuation_value] invariants
-  · fun _ suff s ↦ FactorLcfInvariant w suff s.1 s.2
-  · fun _ suff s ↦ FactorLcfInvariant w suff s.1 s.2
-  all_goals dsimp only at *
+  · fun _ suff s ↦ FactorLcfInvariant w0 suff s.1 s.2
+  · fun _ suff s ↦ FactorLcfInvariant w0 suff s.1 s.2
+  all_goals try dsimp only at *
   all_goals first
     | exact factorLcfInvariant_nil_push ‹_› ‹_› ‹_›
     | exact factorLcfInvariant_nil ‹_› ‹_› ‹_›
@@ -728,7 +730,8 @@ theorem run_squarefreeDivisors_eq_or (ps : List ℕ) (bHigh : ℕ) :
     Id.run (squarefreeDivisors ps bHigh) = ps.foldl (extendDivisors bHigh) [1] ∨
       maxDivisors ≤ (Id.run (squarefreeDivisors ps bHigh)).length ∧
         Id.run (squarefreeDivisors ps bHigh) <+: ps.foldl (extendDivisors bHigh) [1] :=
-  Std.WP.Id.of_run_eq_wp rfl _ ((squarefreeDivisors_spec ps bHigh).le_wp trivial)
+  Std.WP.Id.of_run_eq_wp (prog := squarefreeDivisors ps bHigh) rfl _
+    ((squarefreeDivisors_spec ps bHigh).le_wp trivial)
 
 /-! ### The divisors in the order of binary counting -/
 
@@ -852,15 +855,15 @@ end
 -- The factorization, the divisors and the slopes, as values for the contract of the set-up.
 private theorem factorLcf_value (w : ℕ) :
     ⦃ True ⦄ factorLcf w ⦃ fun r ↦ r = Id.run (factorLcf w) ⦄ :=
-  ⟨fun _ ↦ rfl⟩
+  ⟨fun _ ↦ (Std.WP.Id.wp_apply_eq ..).mpr rfl⟩
 
 private theorem squarefreeDivisors_value (ps : List ℕ) (bHigh : ℕ) :
     ⦃ True ⦄ squarefreeDivisors ps bHigh ⦃ fun r ↦ r = Id.run (squarefreeDivisors ps bHigh) ⦄ :=
-  ⟨fun _ ↦ rfl⟩
+  ⟨fun _ ↦ (Std.WP.Id.wp_apply_eq ..).mpr rfl⟩
 
 private theorem slope_value (c : List ℤ) (d p val : ℕ) :
     ⦃ True ⦄ slope c d p val ⦃ fun r ↦ r = Id.run (slope c d p val) ⦄ :=
-  ⟨fun _ ↦ rfl⟩
+  ⟨fun _ ↦ (Std.WP.Id.wp_apply_eq ..).mpr rfl⟩
 
 /-- The divisor set-up succeeds exactly when the factorization of `|c_d|` leaves the cofactor `1`
 (`Ratpoints.Setup.factorLcf`) and the doubling loop over its primes

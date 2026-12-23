@@ -438,8 +438,21 @@ theorem hornerBarrett_spec (cm : Array ℕ) (d p a : ℕ) :
     | exact ‹HornerInvariant _ _ _ _ _ _ _›.barrett_eq_evalMod_of_le hp ‹_›
     | exact HornerInvariant.barrett_eq_evalMod_of_lt ‹_› hp
     | exact ‹HornerInvariant _ _ _ _ _ _ _›.push_self ‹_› hsize ha hcm
-    | exact HornerInvariant.push_barrett ‹_› ‹_› ‹_› hsize hp ha hcm
-    | exact HornerInvariant.push_lt ‹_› ‹_› ‹_› hsize ha hcm
+    | exact (HornerInvariant.push_barrett ‹_› ‹_› ‹_› hsize hp ha hcm).1
+    | exact (HornerInvariant.push_lt ‹_› ‹_› ‹_› hsize ha hcm).1
+    | exact (HornerInvariant.push_lt ‹_› ‹_› ‹_› hsize ha hcm).2
+
+open Std.WP Lean.Order in
+/-- `Ratpoints.Sieve.hornerBarrett_spec` for a reciprocal given as a value, the form in which
+`vcgen` meets it in `Ratpoints.Sieve.examinePrime?_spec` (the reciprocal a `let` of the
+program). -/
+@[spec]
+private theorem hornerBarrett_spec_of_eq (cm : Array ℕ) (d p recip a : ℕ) :
+    ⦃ recip = (2 ^ 64 - 1) / p ∧ cm.size = d + 1 ∧ p < maxPrimeEven ∧ a < p ∧
+        ∀ i : ℕ, cm[i]! < p ⦄
+    hornerBarrett cm d p recip a
+    ⦃ fun r ↦ r = evalMod cm.toList p a ⦄ :=
+  ⟨fun ⟨hr, h⟩ ↦ hr ▸ (hornerBarrett_spec cm d p a).le_wp h⟩
 
 /-! ### The table of a prime -/
 
@@ -610,18 +623,17 @@ theorem examinePrime?_spec (c : List ℤ) (d p : ℕ) (u : Bool) :
   -- the count of the residues with a square value, kept beside the table, is the count of its
   -- true entries
   · fun pref _ s ↦ ExaminePrimeInvariant c d p pref.length s.2 ∧ s.1 = s.2.toList.count true
-  all_goals simp only [Bool.false_eq_true, ↓reduceIte] at *
   all_goals obtain ⟨hp0, hp⟩ := ‹0 < p ∧ p < maxPrimeEven›
   all_goals first
     | exact examinePrimeInvariant_zero c d hp0
-    | exact ⟨(‹_ ∧ _› : ExaminePrimeInvariant _ _ _ _ _ ∧ _).1.push ‹_› ‹_›, by simp_all⟩
-    | exact hp
+    | exact (‹_ ∧ _› : ExaminePrimeInvariant _ _ _ _ _ ∧ _).1.push ‹_› rfl
+    | (simp_all +zetaDelta; done)
+    | (simp +zetaDelta; done)
+    | (dsimp only [np]; split <;> simp_all)
     | exact Std.Legacy.Range.lt_of_toList_eq_append_cons ‹_›
     | exact getElem!_map_range_emod_lt c d hp0 _
     | exact ExaminePrimeInvariant.none_eq _ ‹_› hp0 ‹_›
     | exact ExaminePrimeInvariant.some_eq ‹_› hp0 ‹_› _
-    | (simp; done)
-    | split <;> simp_all
 
 theorem run_examinePrime? {c : List ℤ} {d p : ℕ} (u : Bool) (hp0 : 0 < p)
     (hp : p < maxPrimeEven) :
@@ -629,7 +641,8 @@ theorem run_examinePrime? {c : List ℤ} {d p : ℕ} (u : Bool) (hp0 : 0 < p)
       if (examinePrime c d p).isFSquare.any id then
         some (examinePrime c d p, reducedCoeffArray c d p)
       else none :=
-  Std.WP.Id.of_run_eq_wp rfl _ ((examinePrime?_spec c d p u).le_wp ⟨hp0, hp⟩)
+  (Std.WP.Id.wp_apply_eq (examinePrime? c d p u) ..).mp
+    ((examinePrime?_spec c d p u).le_wp ⟨hp0, hp⟩)
 
 theorem eq_examinePrime_of_run_examinePrime?_eq_some {c : List ℤ} {d p : ℕ} {u : Bool}
     {e : Entry} {cm : Array ℕ} {k : ℕ} {r : Float}

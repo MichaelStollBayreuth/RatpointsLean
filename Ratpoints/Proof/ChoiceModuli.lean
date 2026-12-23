@@ -217,7 +217,7 @@ structure PowerTable.WF (c : List ℤ) (tab : PowerTable) : Prop where
 private theorem examinePower_value (c : List ℤ) (d p e : ℕ) (u pinf : Bool) :
     ⦃ True ⦄ examinePower c d p e u pinf
     ⦃ fun r ↦ r = Id.run (examinePower c d p e u pinf) ⦄ :=
-  ⟨fun _ ↦ rfl⟩
+  ⟨fun _ ↦ (Std.WP.Id.wp_apply_eq ..).mpr rfl⟩
 
 theorem PowerTable.WF.push {c : List ℤ} {tab : PowerTable} (h : tab.WF c) {pn e : ℕ}
     (hpn : pn < numPrimes) (he : 1 ≤ e) (u pinf : Bool) (b : Bool) :
@@ -263,17 +263,12 @@ theorem powerIndex_spec (c : List ℤ) (u pinf : Bool) (pn p e : ℕ) (tab : Pow
         ∃ pw, r.2.pws[i]? = some pw ∧
           ∃ u pinf, pw = Id.run (examinePower c (degree c) primeTable[pn]! e u pinf) ⦄ := by
   vcgen [powerIndex, examinePower_value]
-  all_goals obtain ⟨h, hpn, he, hp⟩ := ‹PowerTable.WF c tab ∧ _›
-  all_goals try subst pw
   all_goals first
-    | vc_leaf h.lookup_post _
-    | exact hp ▸ h.push hpn he u pinf _
+    | vc_leaf ‹PowerTable.WF c tab›.lookup_post _
+    | exact ‹PowerTable.WF c tab›.push ‹_› ‹_› u pinf _
     | exact Array.extends_ite_push _ _ _
-    | dsimp only at ‹(_, _).1 = some _› ⊢
-      split at ‹_ = some _›
-      · obtain rfl := Option.some.inj ‹_›
-        exact ⟨Id.run (examinePower c (degree c) p e u pinf), by simp_all, u, pinf, by rw [hp]⟩
-      · cases ‹none = _›
+    | refine ⟨Id.run (examinePower c (degree c) primeTable[pn]! e u pinf), ?_, u, pinf, rfl⟩
+      split <;> simp_all +zetaDelta [eq_comm (a := tab.pws.size)]
 
 /-- The code of a prime whose table the loop of the tables holds can be read. -/
 theorem isFactorCode_of_getD_eq_some {c : List ℤ} {primeSe : Array (Option (Entry × Float))}
@@ -325,20 +320,18 @@ theorem takeFactor_spec (c : List ℤ) (u : Bool) (primeSe : Array (Option (Entr
           IsFactorCode c primeSe st'.tab.pws code ∧
           (factorOfCode primeSe st'.tab.pws code).modulus = p ^ e) ∧ st.pn ≤ st'.pn ⦄ := by
   vcgen [takeFactor, powerIndex_spec]
-  all_goals obtain ⟨hse, hok, hpn, he, hp⟩ := ‹IsExaminedPrimeSe c primeSe ∧ _›
   all_goals first
     | assumption
     | exact .refl _
     | exact Nat.le_refl _
     | exact Nat.le_succ _
-    | exact Bool.false_ne_true ‹_› |>.elim
     | exact ‹PowerTable.WF c _ ∧ _ ∧ _›.1
     | exact ‹PowerTable.WF c _ ∧ _ ∧ _›.2.1
-    | exact ⟨st.pn, rfl, isFactorCode_of_getD_eq_some hse st.tab.pws ‹_›, by
-        rw [modulus_factorOfCode_of_getD_eq_some hse st.tab.pws ‹_›, hp, ‹e = 1›, Nat.pow_one]⟩
+    | exact ⟨st.pn, rfl, isFactorCode_of_getD_eq_some ‹_› st.tab.pws ‹_›, by
+        rw [modulus_factorOfCode_of_getD_eq_some ‹_› st.tab.pws ‹_›, ‹e = 1›, Nat.pow_one]⟩
     | obtain ⟨pw, hpw, u', pinf', hpw'⟩ := ‹PowerTable.WF c _ ∧ _ ∧ ∀ _, _ → _›.2.2 _ ‹_›
-      exact ⟨_, rfl, isFactorCode_add_of_getElem?_eq_some primeSe hpn he hpw hpw',
-        by rw [modulus_factorOfCode_add_of_getElem?_eq_some primeSe hpw hpw', hp]⟩
+      exact ⟨_, rfl, isFactorCode_add_of_getElem?_eq_some primeSe ‹_› ‹_› hpw hpw',
+        modulus_factorOfCode_add_of_getElem?_eq_some primeSe hpw hpw'⟩
 
 /-- The state `st` of the factorization of the candidate `m` (`Ratpoints.FacState`) for the curve
 with the coefficient list `c` and the tables of the loop of the tables `primeSe`: the prime powers
@@ -435,7 +428,8 @@ theorem factorCandidate_spec (c : List ℤ) (u : Bool) (primeSe : Array (Option 
       2 * (pnLim - s.2.pn) + if s.2.ok then 1 else 0
   | inv3 b _ _ _ _ => .mk fun _ pn ↦ b.pn ≤ pn
   | inv4 => .ofMeasure fun pn ↦ pnLim - pn
-  | inv5 b _ _ _ _ _ _ _ _ => DivideInvariant b.rest b.rest
+  -- the shadowed `let`s `st` and `p` of the program count among the names
+  | inv5 b _ _ _ _ _ _ _ _ _ => DivideInvariant b.rest b.rest
   | inv6 => .ofMeasure fun s : ℕ × ℕ ↦ s.1
   | inv7 b _ _ _ _ _ => DivideInvariant b.rest primeTable[b.pn]!
   | inv8 => .ofMeasure fun s : ℕ × ℕ ↦ s.1
@@ -733,7 +727,7 @@ theorem ChoicePoolWF.swapIfInBounds {c : List ℤ} {sp2 : ℕ} {pool : Array Mod
 that bind it and read it through its own lemmas. -/
 theorem examinePrime?_value (c : List ℤ) (d p : ℕ) (u : Bool) :
     ⦃ True ⦄ examinePrime? c d p u ⦃ fun r ↦ r = Id.run (examinePrime? c d p u) ⦄ :=
-  ⟨fun _ ↦ rfl⟩
+  ⟨fun _ ↦ (Std.WP.Id.wp_apply_eq ..).mpr rfl⟩
 
 /-- The candidate of a prime of the table, one of the first `Ratpoints.numPrimes`, from its
 examination, which says something, is a prime candidate, whatever its key and cost. -/
@@ -754,21 +748,20 @@ theorem lookFurther_spec (c : List ℤ) (u : Bool) (st : ThirdState) :
         st'.pnLim = st.pnLim + 1 ∧ st'.sp3 = st.sp3 ∧
           (st'.pool = st.pool ∨ ∃ e, e.IsPrime c ∧ st'.pool = st.pool.push e) ⦄ := by
   vcgen [lookFurther, examinePrime?_value]
-  all_goals subst ‹ex = _›
   all_goals first
     | exact not_isPoint_of_lt_numPrimes_of_run_examinePrime?_eq_none ‹_›
-        ‹none = Id.run (examinePrime? _ _ _ _)›.symm _ _
+        ‹Id.run (examinePrime? _ _ _ _) = none› _ _
     | exact nomatch ‹none = some (_ : ThirdState)›
     | exact nomatch ‹some (_ : ThirdState) = none›
     | cases ‹some (_ : ThirdState) = some _›
       first
       | rfl
       | exact .inl rfl
-      | exact .inr ⟨_, isPrime_ofPrime ‹_› ‹some _ = Id.run _›.symm _ _, rfl⟩
+      | exact .inr ⟨_, isPrime_ofPrime ‹_› ‹Id.run _ = some _› _ _, rfl⟩
 
 -- The mean density of the pool, as a value: no contract reads it.
 private theorem rTyp_true (pool : Array ModulusCandidate) : ⦃ True ⦄ rTyp pool ⦃ fun _ ↦ True ⦄ :=
-  ⟨fun _ ↦ trivial⟩
+  ⟨fun _ ↦ (Std.WP.Id.wp_apply_eq ..).mpr trivial⟩
 
 /-- The state of the third stage (`Ratpoints.ThirdState`) after the first two stages, which end at
 `sp2`: the pool after the stages (`Ratpoints.ChoicePoolWF`), the end of the third stage between

@@ -209,7 +209,7 @@ theorem IsExaminedPrimeSe.set!_push_none {c : List ℤ} {primeSe : Array (Option
 private theorem forbiddenOfPrime_value (c : List ℤ) (d p bHigh : ℕ) (cm : Array ℕ) (atInf : Bool) :
     ⦃ True ⦄ forbiddenOfPrime c d p bHigh cm atInf
     ⦃ fun r ↦ r = Id.run (forbiddenOfPrime c d p bHigh cm atInf) ⦄ :=
-  ⟨fun _ ↦ rfl⟩
+  ⟨fun _ ↦ (Std.WP.Id.wp_apply_eq ..).mpr rfl⟩
 
 /-- A forbidden divisor tested with words that the prime at the position `pn < numPrimes` gives from
 what its table hands back, recorded. -/
@@ -272,31 +272,28 @@ theorem examineInLoop_spec (c : List ℤ) (u checkDenom : Bool) (maxForbidden bH
     ⦃ fun r ↦ (r = none → ∀ H q, ¬IsPoint c H q) ∧ ∀ st', r = some st' →
         st'.WF c bHigh ∧ st'.primeSe.size = pn + 1 ∧ st'.pnLim = st.pnLim ⦄ := by
   vcgen [examineInLoop, examinePrime?_value, forbiddenOfPrime_value]
-  all_goals simp only [reduceCtorEq, Option.some.injEq] at *
-  all_goals obtain ⟨h, hs, hpn⟩ := ‹TableLoop.WF c bHigh st ∧ _›
+  all_goals try simp only [reduceCtorEq, Option.some.injEq] at *
+  all_goals obtain ⟨h, hs, hpn⟩ := ‹TableLoop.WF c bHigh _ ∧ _›
   all_goals try -- the exit: `examinePrime?` returns none
     exact not_isPoint_of_lt_numPrimes_of_run_examinePrime?_eq_none hpn
-      (‹_ = Id.run _›.symm.trans (‹_ = _›.trans (Option.eq_none_iff_forall_ne_some.mpr
-        fun ⟨t, cm, k, r⟩ ↦ ‹∀ t cm k r, _ = some (t, cm, k, r) → False› t cm k r))) _ _
-  all_goals subst ‹_ = some (_, _, _, _)›
-  all_goals have he := ‹some (_, _, _, _) = _›.symm
-  all_goals subst ‹(_ : TableLoop) = _›
-  all_goals try subst ‹_ = some (Sum.inl _)›
-  all_goals try subst ‹_ = some (Sum.inr _)›
+      (‹(examinePrime? _ _ _ _).run = _›.trans (Option.eq_none_iff_forall_ne_some.mpr
+        fun ⟨t, cm, k, r⟩ ↦ ‹∀ t cm k r, _ = some (t, cm, k, r) → False› t cm k r)) _ _
+  all_goals have he := ‹(examinePrime? _ _ _ _).run = some (_, _, _, _)›
+  all_goals subst ‹_ = (_ : TableLoop)›
   all_goals first
-    | (simp [hs]; done)
-    | exact (h.push_ofPrime hs hpn he ..).push_ba_of_run hpn he ‹some (Sum.inl _) = _›.symm
-    | exact (h.push_ofPrime hs hpn he ..).push_val_of_run hpn he ‹some (Sum.inr _) = _›.symm
+    | (simp +zetaDelta [hs]; done)
+    | exact (h.push_ofPrime hs hpn he ..).push_ba_of_run hpn he ‹_ = some (Sum.inl _)›
+    | exact (h.push_ofPrime hs hpn he ..).push_val_of_run hpn he ‹_ = some (Sum.inr _)›
     | exact h.push_ofPrime hs hpn he ..
-    | exact (h.push_none _).push_ba_of_run hpn he ‹some (Sum.inl _) = _›.symm
-    | exact (h.push_none _).push_val_of_run hpn he ‹some (Sum.inr _) = _›.symm
+    | exact (h.push_none _).push_ba_of_run hpn he ‹_ = some (Sum.inl _)›
+    | exact (h.push_none _).push_val_of_run hpn he ‹_ = some (Sum.inr _)›
     | exact h.push_none _
 
 -- The number of candidates that the rule of the first stage takes, as a value: no contract reads
 -- it.
 private theorem primesForPhase1_true (pool : Array ModulusCandidate) (bpw target : Float)
     (extra : ℕ) : ⦃ True ⦄ primesForPhase1 pool bpw target extra ⦃ fun _ ↦ True ⦄ :=
-  ⟨fun _ ↦ trivial⟩
+  ⟨fun _ ↦ (Std.WP.Id.wp_apply_eq ..).mpr trivial⟩
 
 /-- The contract of `Ratpoints.raiseLimit` while fewer than `Ratpoints.numPrimes` primes are to be
 looked at: the state of the loop of the tables stays one, with its tables. -/
@@ -353,7 +350,7 @@ private theorem firstStages_value (pool : Array ModulusCandidate) (s : SieveOpti
     (target ct : Float) (est : RunEstimate) (bpws : Float) (sp2e : ℕ) :
     ⦃ True ⦄ firstStages pool s target ct est bpws sp2e
     ⦃ fun r ↦ r = Id.run (firstStages pool s target ct est bpws sp2e) ⦄ :=
-  ⟨fun _ ↦ rfl⟩
+  ⟨fun _ ↦ (Std.WP.Id.wp_apply_eq ..).mpr rfl⟩
 
 theorem ChoicePoolWF.sortFrom {c : List ℤ} {sp2 s : ℕ} {pool : Array ModulusCandidate}
     (h : ChoicePoolWF c sp2 pool) (h2 : sp2 ≤ s) (hs : s ≤ pool.size)
@@ -484,7 +481,7 @@ theorem ModulusCandidate.isPrimeOrComposite_of_mem_map_phase1Key {c : List ℤ}
 -- The estimate of the run, as a value: no contract reads it.
 private theorem runShape_true (a : ShapeArgs) (checkDenom : Bool) (forb : List ForbiddenEntry)
     (forbVal : List ForbiddenVal) : ⦃ True ⦄ runShape a checkDenom forb forbVal ⦃ fun _ ↦ True ⦄ :=
-  ⟨fun _ ↦ trivial⟩
+  ⟨fun _ ↦ (Std.WP.Id.wp_apply_eq ..).mpr trivial⟩
 
 /-- The contract of `Ratpoints.choiceTail`, after the loop of the tables, with sound forbidden
 divisors and the test of the denominators only for even degree: at an exit of the third stage the
@@ -498,8 +495,10 @@ theorem choiceTail_spec (c : List ℤ) (u mayExtend : Bool) (s : SieveOptions) (
     choiceTail c (degree c) u mayExtend s a bpw checkRel modular checkDenom forb forbVal st
     ⦃ fun r ↦ (∀ p, r = .error p → ∀ H q, ¬IsPoint c H q) ∧
         ∀ si, r = .ok si → IsSievingInfo c a.bHigh si ⦄ := by
-  vcgen [choiceTail, runShape_true, addModuli_spec, firstStages_value, stageEntries_spec c,
-    thirdOf_spec]
+  -- `vcgen` fails on the projections of the destructured tuning (a kernel projection in `simp`)
+  dsimp only [choiceTail]
+  obtain ⟨target, e, u0, ct⟩ := s.tuning
+  vcgen [runShape_true, addModuli_spec, firstStages_value, stageEntries_spec c, thirdOf_spec]
   all_goals obtain ⟨h, hforb, hval, hcd⟩ := ‹TableLoop.WF c a.bHigh st ∧ _›
   all_goals first
     | exact h.primeSe
@@ -520,7 +519,7 @@ theorem choiceTail_spec (c : List ℤ) (u mayExtend : Bool) (s : SieveOptions) (
 -- The cost of a check and the switch of the modular test, as a value: no contract reads them.
 private theorem checkRelOf_true (c : List ℤ) (d H : ℕ) (noCheck : Bool) (s : SieveOptions) :
     ⦃ True ⦄ checkRelOf c d H noCheck s ⦃ fun _ ↦ True ⦄ :=
-  ⟨fun _ ↦ trivial⟩
+  ⟨fun _ ↦ (Std.WP.Id.wp_apply_eq ..).mpr trivial⟩
 
 /-- The contract of the choice of the moduli and the cut points from the curve, for options that
 look at most `Ratpoints.numPrimes` primes (normalized options,

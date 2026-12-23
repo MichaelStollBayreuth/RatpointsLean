@@ -211,7 +211,7 @@ theorem relprimeOdd_spec (m n : Int64) :
     | exact relprimeOddInvariant_self ‹_›
     | exact RelprimeOddInvariant.post ‹_›
     | exact RelprimeOddInvariant.toUInt64_ne_zero ‹_› ‹_›
-    | exact RelprimeOddInvariant.shiftRight_min ‹_› ‹_› rfl ‹_›
+    | vc_leaf RelprimeOddInvariant.shiftRight_min ‹_› ‹_› rfl rfl
     | exact RelprimeOddInvariant.exit ‹_› ‹_›
 
 -- A numerator `m ≠ 0` other than `-2 ^ 63` by its absolute value, a positive word, which has the
@@ -304,10 +304,10 @@ theorem relprime_spec (m n : Int64) :
     | exact Int64.toUInt64_ne_zero_of_pos ‹_ ∧ 0 < n›.2
     | exact Int64.toUInt64_ne_zero_of_pos (ite_neg_pos_and_gcd_eq ‹_› ‹_›).1
     | exact false_eq_decide_gcd (ite_neg_pos_and_gcd_eq ‹_› ‹_›) ‹_› ‹_›
-    | exact eq_decide_gcd_of_shiftRight (ite_neg_pos_and_gcd_eq ‹_› ‹_›) ‹_› ‹_› ‹_› ‹_›
-    | exact eq_decide_gcd_of_shiftRight_right (ite_neg_pos_and_gcd_eq ‹_› ‹_›) ‹_› ‹_› ‹_›
-    | vc_leaf toNatClampNeg_shiftRight_mod_two (ite_neg_pos_and_gcd_eq _ _) _ _
-    | vc_leaf toNatClampNeg_mod_two_of_and_one (ite_neg_pos_and_gcd_eq _ _) _ _
+    | exact eq_decide_gcd_of_shiftRight (ite_neg_pos_and_gcd_eq ‹_› ‹_›) ‹_› rfl rfl rfl
+    | exact eq_decide_gcd_of_shiftRight_right (ite_neg_pos_and_gcd_eq ‹_› ‹_›) ‹_› rfl rfl
+    | vc_leaf toNatClampNeg_shiftRight_mod_two (ite_neg_pos_and_gcd_eq _ _) rfl rfl
+    | vc_leaf toNatClampNeg_mod_two_of_and_one (ite_neg_pos_and_gcd_eq _ _) _ rfl
 
 /-! ### The third stage -/
 
@@ -550,7 +550,7 @@ theorem accepted_spec (a : Int) (b : Nat) (checks : Thunk (List CheckSpec)) (cnt
 their contracts need none of the hypotheses of `Ratpoints.Sieve.accepted_spec`. -/
 theorem accepted_value (a : Int) (b : Nat) (checks : Thunk (List CheckSpec)) (cnt : Counters) :
     ⦃ True ⦄ accepted a b checks cnt ⦃ fun r ↦ r = Id.run (accepted a b checks cnt) ⦄ :=
-  ⟨fun _ ↦ rfl⟩
+  ⟨fun _ ↦ (Std.WP.Id.wp_apply_eq ..).mpr rfl⟩
 
 /-- Whether a numerator passes the test of a candidate does not depend on the counters. -/
 theorem fst_run_accepted_congr (a : Int) (b : Nat) (checks : Thunk (List CheckSpec))
@@ -756,7 +756,7 @@ it so (`Ratpoints.Sieve.passesTest_spec`), and that it is a Jacobi symbol, which
 other than `0`, comes in where the test is shown to lose no point. -/
 theorem jacobi_value (b : Nat) (lcf : Int) :
     ⦃ True ⦄ jacobi b lcf ⦃ fun r ↦ r = Id.run (jacobi b lcf) ⦄ :=
-  ⟨fun _ ↦ rfl⟩
+  ⟨fun _ ↦ (Std.WP.Id.wp_apply_eq ..).mpr rfl⟩
 
 /-- Whether the modular test before the exact check lets the numerator `a` over the denominator `b`
 through the modulus `qc.1` with the residues `qc.2` of the coefficients, for the degree `d`: the
@@ -824,12 +824,13 @@ theorem passesTest_spec (t : ModTest) (d : Nat) (a b : Int) :
     | exact allInvariant_nil _ _
     | exact AllInvariant.eq_all_of_some ‹_› ‹_›
     | exact AllInvariant.true_eq_all_of_none ‹_› ‹_›
-    | exact allInvariant_some_false ‹_› (testAdmits_eq_false ‹_› ‹_›)
-    | exact AllInvariant.push ‹_› (testAdmits_of_not_lt ‹_› ‹_›)
+    | exact allInvariant_some_false ‹_› (testAdmits_eq_false rfl ‹_›)
+    | exact AllInvariant.push ‹_› (testAdmits_of_not_lt rfl ‹_›)
 
 theorem run_passesTest (t : ModTest) (d : Nat) (a b : Int) :
     Id.run (passesTest t d a b) = (testModuli.zip t.cq).all (testAdmits d a b) :=
-  Std.WP.Id.of_run_eq_wp rfl _ ((passesTest_spec t d a b).le_wp trivial)
+  Std.WP.Id.of_run_eq_wp (prog := passesTest t d a b) rfl _
+    ((passesTest_spec t d a b).le_wp trivial)
 
 /-! ### The exact check with the modular test -/
 
@@ -874,7 +875,7 @@ theorem checkPoint_value {σ : Type} (process : Int → Int → Int → σ → A
     (w : Thunk (List Int)) (d : Nat) (b : Int) (fl : CheckFlags) (a : Int) (r : Delivery σ) :
     ⦃ True ⦄ checkPoint process w d b fl a r
     ⦃ fun r' ↦ r' = Id.run (checkPoint process w d b fl a r) ⦄ :=
-  ⟨fun _ ↦ rfl⟩
+  ⟨fun _ ↦ (Std.WP.Id.wp_apply_eq ..).mpr rfl⟩
 
 /-- The modular test of the flags `fl`, when they hold what it reads, rejects no numerator of a
 point of the polynomial of degree `d` with the coefficient list `c`: over every denominator `b`, the

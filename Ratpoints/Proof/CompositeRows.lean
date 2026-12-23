@@ -280,8 +280,8 @@ theorem repeatPattern_spec (pat : Array UInt64) (m words : Nat)
     | exact layOuterInvariant_init ‹_›
     | exact LayOuterInvariant.full ‹_›
     | exact LayOuterInvariant.inner ‹_›
-    | exact LayOuterInvariant.add ‹0 < _ ∧ _›.1 ‹_› ‹_› ‹_›
-    | exact LayInnerInvariant.or_shift ‹_› ‹_› ‹_› ‹_›
+    | vc_leaf LayOuterInvariant.add ‹0 < _ ∧ _›.1 ‹_› ‹_› ‹_›
+    | vc_leaf LayInnerInvariant.or_shift ‹_› ‹_› ‹_› ‹_›
     | exact LayInnerInvariant.exit ‹_› ‹_›
     | exact LayOuterInvariant.exit ‹_› ‹_›
 
@@ -290,7 +290,7 @@ theorem repeatPattern_spec (pat : Array UInt64) (m words : Nat)
 theorem getLsbD_window (E : Array UInt64) (s t : Nat) :
     (window E s).toBitVec.getLsbD t =
       (decide (t < 64) && E[(s + t) / 64]!.toBitVec.getLsbD ((s + t) % 64)) := by
-  rw [window]
+  dsimp only [window]
   split
   · grind
   · rw [UInt64.getLsbD_shiftRight_or_shiftLeft ‹s % 64 ≠ 0› (Nat.mod_lt s (by decide))]
@@ -491,7 +491,7 @@ theorem powerPatternUnit_spec (pw : Power) (b : Nat) (pat : Array UInt64) :
   | inv1 => fun done _ st ↦ UnitPatternInvariant pw pw.inv[b]! done.length st
   all_goals first
     | exact unitPatternInvariant_init ‹_›
-    | vc_leaf UnitPatternInvariant.post _
+    | vc_leaf UnitPatternInvariant.post (st := (_, _)) ‹_›
     | exact UnitPatternInvariant.setBitAt ‹_› ‹_› ‹_› ‹_›
     | exact UnitPatternInvariant.skip ‹_› ‹_› ‹_› ‹_›
 
@@ -651,8 +651,10 @@ theorem sieveInitPower_spec (pw : Power) (ref : EntryRef) (b : Nat) (store : Row
     | exact PatZero.set!_zero ‹_› _
     | vc_leaf sieveInitPower_pre_layOut_unit _ _
     | vc_leaf sieveInitPower_pre_layOut_nonunit _ _
-    | vc_leaf sieveInitPower_post (bitAt_mod_eq_admits_of_unit ‹_ ∧ _›.1 ‹_› ‹_ ∧ _›.2) _
-    | vc_leaf sieveInitPower_post (bitAt_mod_eq_admits_of_dvd ‹_ ∧ _›.1 ‹_› ‹_ ∧ _›.2) _
+    | vc_leaf sieveInitPower_post (ref := ref) (store := store)
+        (bitAt_mod_eq_admits_of_unit ‹b < _ ∧ _›.1 ‹_› ‹_ ∧ _›.2) _
+    | vc_leaf sieveInitPower_post (ref := ref) (store := store)
+        (bitAt_mod_eq_admits_of_dvd ‹b < _ ∧ _›.1 ‹_› ‹_ ∧ _›.2) _
     | grind
 
 /-! ### The blocks of the rows of a product -/
@@ -762,8 +764,8 @@ theorem productCopy_spec {n : Nat} (row : Vector UInt64 n) (e : SieveEntry)
     | exact FirstInvariant.post ‹_› ‹_›
     | exact firstInvariant_inner ‹_› ‹_›
     | exact FirstInvariant.exit ‹_› ‹_›
-    | exact FirstInvariant.add ‹_› ‹_› ‹_› ‹_›
-    | with_reducible exact FirstInvariant.storeBitArray ‹_› ‹_› ‹_› ‹_› ‹_›
+    | vc_leaf FirstInvariant.add ‹_› ‹_› ‹_› ‹_›
+    | with_reducible exact FirstInvariant.storeBitArray ‹_› ‹_› ‹_› ‹_› ‹_› _ ‹_›
 
 /-- The invariant of the loop of `Ratpoints.Sieve.productAnd` over the blocks of the factor
 `i ≥ 1`: the bit arrays below `x`, a multiple of its modulus up to `m`, and-ed with it. -/
@@ -897,11 +899,11 @@ theorem productAnd_spec {n : Nat} (row : Vector UInt64 n) (e : SieveEntry)
     | exact productAnd_init ‹_ ∧ _ ∧ ∀ y < _, _›.2.2 ‹_›
     | exact productAnd_post ‹_› ‹_›
     | exact factorInvariant_init ‹_› ‹_›
-    | exact FactorInvariant.next ‹_› ‹_›
+    | exact FactorInvariant.next ‹_› ‹_› _ ‹_›
     | exact FactorInvariant.inner ‹_› _ ‹_›
     | exact FactorInvariant.exit ‹_› ‹_›
-    | exact FactorInvariant.add ‹_› ‹_› ‹_› ‹_› ‹_›
-    | with_reducible exact FactorInvariant.andBitArray ‹_› ‹_› ‹_› ‹_› ‹_›
+    | vc_leaf FactorInvariant.add ‹_› ‹_› ‹_› ‹_› ‹_›
+    | with_reducible exact FactorInvariant.andBitArray ‹_› ‹_› ‹_› ‹_› ‹_› _ ‹_›
 
 /-! ### The closed form of the rows of a product -/
 

@@ -214,7 +214,8 @@ theorem chunkPoints_eq :
       (setBits (andRows (r₀.extract (sl.sh₀ + o) (sl.sh₀ + o + (e - o))) rs sl.sh
         (8 * o))).reverse.flatMap
         (pointsOfSurvivor ctx b (sl.ρ + ctx.G * (sl.T₀ + 8 * o)) (sl.len - 8 * o)) := by
-  rw [chunkPoints, sieveChunk, ByteArray.copySlice_eq_extract _ rfl]
+  dsimp only [chunkPoints, sieveChunk]
+  rw [ByteArray.copySlice_eq_extract _ rfl]
   split_ifs with h
   · rw [setBits_of_size_eq_zero (beq_iff_eq.mp h)]
     rfl
@@ -222,14 +223,16 @@ theorem chunkPoints_eq :
 
 theorem size_fst_sieveChunk (buf : ByteArray) (pts : List (ℤ × ℤ × ℤ)) :
     (sieveChunk ctx b r₀ rs sl o e buf pts).1.size = 0 := by
-  rw [sieveChunk]
+  dsimp only [sieveChunk]
   split_ifs with h
   · exact beq_iff_eq.mp h
   · rfl
 
 theorem snd_sieveChunk {buf : ByteArray} (hbuf : buf.size = 0) (pts : List (ℤ × ℤ × ℤ)) :
     (sieveChunk ctx b r₀ rs sl o e buf pts).2 = chunkPoints ctx b r₀ rs sl o e ++ pts := by
-  rw [chunkPoints_eq, sieveChunk, ByteArray.copySlice_eq_extract _ hbuf]
+  rw [chunkPoints_eq]
+  dsimp only [sieveChunk]
+  rw [ByteArray.copySlice_eq_extract _ hbuf]
   split_ifs with h
   · rw [setBits_of_size_eq_zero (beq_iff_eq.mp h)]
     rfl

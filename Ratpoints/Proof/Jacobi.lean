@@ -173,19 +173,21 @@ ends with an odd `x' ≤ y`; its loops end, since `x'` drops with every pass. -/
 @[spec]
 theorem jacobiReduce_spec (x y : ℕ) (s : ℤ) :
     ⦃ x % 2 = 1 ∧ y % 2 = 1 ⦄ jacobiReduce x y s ⦃ IsJacobiReduction x y s ⦄ := by
+  -- the program's `let mut x := x` shadows the argument
+  rename' x => x0
   vcgen [jacobiReduce] invariants
-  | inv1 => JacobiReduceInvariant x y s
+  | inv1 => JacobiReduceInvariant x0 y s
   | inv2 => .ofMeasure fun st : ℕ × ℤ ↦ st.1
-  | inv3 x₀ _ _ _ _ => JacobiReduceHalveInvariant x y x₀ s
+  | inv3 x₀ _ _ _ _ => JacobiReduceHalveInvariant x0 y x₀ s
   | inv4 => .ofMeasure fun st : ℕ × ℤ ↦ st.1
   all_goals try vc_simp
   all_goals first
     | exact jacobiReduceInvariant_self s ‹_›
     | exact JacobiReduceInvariant.isJacobiReduction ‹_›
     | exact JacobiReduceInvariant.jacobiReduceHalveInvariant ‹_› ‹_› ‹_›
-    | exact JacobiReduceHalveInvariant.jacobiReduceInvariant ‹_› ‹_›
+    | vc_leaf JacobiReduceHalveInvariant.jacobiReduceInvariant ‹_› ‹_›
     | exact JacobiReduceHalveInvariant.exit ‹_› ‹_› ‹_›
-    | exact JacobiReduceHalveInvariant.div_two ‹_› ‹_› ‹_›
+    | vc_leaf JacobiReduceHalveInvariant.div_two ‹_› ‹_› ‹_›
     | exact JacobiReduceInvariant.exit ‹_› ‹_›
 
 end
@@ -306,15 +308,17 @@ theorem jacobiRound_spec (f b : ℕ) :
   all_goals try vc_simp
   all_goals first
     | exact jacobiRoundHalveInvariant_one ‹_›
-    | exact JacobiRoundHalveInvariant.div_two ‹_› ‹_› ‹_›
+    | vc_leaf JacobiRoundHalveInvariant.div_two ‹_› ‹_› ‹_›
     | exact JacobiRoundHalveInvariant.exit ‹_› ‹_›
     | exact JacobiRoundHalveInvariant.jacobiRoundInvariant ‹_› ‹_›
     | vc_leaf eq_gcd _
     | vc_leaf odd _
     | vc_leaf odd_of_mod_two_eq_one _ (And.left ‹_›)
-    | exact jacobiReduce_of_beq ‹_› ‹_› ‹_› (by simp [*])
-    | exact jacobiReduce_jacobiReduce_of_beq ‹_› ‹_› ‹_› ‹_› (by simp [*]) (by simp [*])
-    | exact jacobiReduce_jacobiReduce ‹_› ‹_› ‹_› ‹_› (by simp [*]) (by simp [*])
+    | exact jacobiReduce_of_beq ‹_› ‹_› ‹_› (by simp +zetaDelta [*])
+    | exact jacobiReduce_jacobiReduce_of_beq ‹_› ‹_› ‹_› ‹_› (by simp +zetaDelta [*])
+        (by simp +zetaDelta [*])
+    | vc_leaf jacobiReduce_jacobiReduce ‹_› ‹_› ‹_› ‹_› (by simp +zetaDelta [*])
+        (by simp +zetaDelta [*])
 
 end
 
@@ -467,7 +471,7 @@ theorem jacobi_spec (b : ℕ) (lcf : ℤ) :
   all_goals try vc_simp
   all_goals first
     | exact jacobiOddInvariant_self lcf ‹_›
-    | exact JacobiOddInvariant.div_two ‹_› ‹_›
+    | vc_leaf JacobiOddInvariant.div_two ‹_› ‹_›
     | exact JacobiOddInvariant.exit ‹_› ‹_›
     | exact JacobiOddInvariant.jacobiInvariant ‹_›
     | exact JacobiInvariant.eq_jacobiSym_of_eq_some ‹_› ‹_›
@@ -475,14 +479,16 @@ theorem jacobi_spec (b : ℕ) (lcf : ℤ) :
     | vc_leaf JacobiInvariant.pos_and_odd _ _
     | exact JacobiInvariant.exit_some ‹_› ‹_› ‹_›
     | exact JacobiInvariant.exit ‹_› ‹_›
-    | exact JacobiInvariant.div_gcd ‹_› ‹_› ‹_› ‹_›
-        (by first | exact (ite_eq_left ‹_›).symm | exact (ite_eq_right ‹_›).symm)
+    | exact (JacobiInvariant.div_gcd ‹_› ‹_› ‹_› ‹_› rfl).1
+    | exact (JacobiInvariant.div_gcd ‹_› ‹_› ‹_› ‹_› (ite_eq_left ‹_›).symm).2
+    | exact (JacobiInvariant.div_gcd ‹_› ‹_› ‹_› ‹_› (ite_eq_right ‹_›).symm).2
 
 end
 
 theorem run_jacobi {b : ℕ} (hb : b ≠ 0) (lcf : ℤ) :
     Id.run (jacobi b lcf) = J(lcf | b.coprimePart (2 * lcf.natAbs)) :=
-  Std.WP.Id.of_run_eq_wp rfl _ ((jacobi_spec b lcf).le_wp (Nat.pos_of_ne_zero hb))
+  Std.WP.Id.of_run_eq_wp (prog := jacobi b lcf) rfl _
+    ((jacobi_spec b lcf).le_wp (Nat.pos_of_ne_zero hb))
 
 /-! ### The denominators of the points -/
 

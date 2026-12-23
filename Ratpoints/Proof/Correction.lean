@@ -157,7 +157,7 @@ theorem adaptDown_spec (es : Array SieveEntry) (sp1 sp2 : Nat)
     | exact adaptDownInvariant_init es sp1 sp2
     | (rename_i hc _ h
        obtain ⟨rfl, h⟩ := h
-       exact AdaptDownInvariant.sub_one h hc)
+       vc_leaf AdaptDownInvariant.sub_one h hc)
     | (rename_i h; exact h.2)
     | exact ‹_ ≤ sp2 ∧ _›.1
     | exact ‹_ ≤ sp2 ∧ (sp1 ≤ sp2 → _) ∧ _›.2.1 ‹_›
@@ -236,7 +236,7 @@ theorem adaptSecond_spec (es : Array SieveEntry) (c : RunCounts) (sp1 : Nat)
 -- The rates of the run, of no matter here.
 private theorem adaptRates_true (es : Array SieveEntry) (c : RunCounts) (sp1 : Nat) :
     ⦃ True ⦄ adaptRates es c sp1 ⦃ fun _ ↦ True ⦄ :=
-  ⟨fun _ ↦ trivial⟩
+  ⟨fun _ ↦ (Std.WP.Id.wp_apply_eq ..).mpr trivial⟩
 
 open Std.WP Lean.Order in
 /-- The correction of the choice of the moduli keeps the decision well-formed. -/
@@ -291,7 +291,8 @@ correction (`Ratpoints.Sieve.findDecision_spec`). -/
 theorem Correction.WF.inForce {es : List SieveEntry} {sp1 : Nat} {corr : Correction}
     (h : corr.WF es sp1) (i : Nat) :
     Decision.InForce corr.decisions i (Id.run (findDecision corr.decisions i)) :=
-  (findDecision_spec _ i).le_wp ⟨h.size_pos, h.block_zero⟩
+  (Std.WP.Id.wp_apply_eq (findDecision corr.decisions i) ..).mp
+    ((findDecision_spec _ i).le_wp ⟨h.size_pos, h.block_zero⟩)
 
 /-- The decision in force for a block among the decisions of a well-formed state of the correction
 is well-formed. -/
@@ -343,7 +344,7 @@ theorem runFold_spec (s : SieveOptions) (P : Params) (es : List SieveEntry) (st 
     ⦃ st.WF es P.sp1 ∧ b.dec < st.decisions.size ⦄ runFold s P es.toArray st b
     ⦃ fun st' ↦ st'.WF es P.sp1 ⦄ := by
   vcgen [runFold, adaptPrimes_spec]
-  all_goals dsimp only at *
+  all_goals try dsimp only at *
   all_goals obtain ⟨h, hb⟩ := ‹Correction.WF _ _ _ ∧ _›
   all_goals first
     | exact ⟨h.size_pos, h.block_zero, h.decisionWF, h.latest, h.fold hb⟩
@@ -362,7 +363,7 @@ private theorem exists_toList_ite_push (c : Bool) (decs : Array Decision) (j sp2
 -- The correction of the moduli, of no matter for the decisions pushed.
 private theorem adaptPrimes_true (s : SieveOptions) (P : Params) (es : Array SieveEntry)
     (c : RunCounts) (sp2 sp3 : Nat) : ⦃ True ⦄ adaptPrimes s P es c sp2 sp3 ⦃ fun _ ↦ True ⦄ :=
-  ⟨fun _ ↦ trivial⟩
+  ⟨fun _ ↦ (Std.WP.Id.wp_apply_eq ..).mpr trivial⟩
 
 open Std.WP Lean.Order in
 /-- The fold of a block counts one more block folded and pushes at most a decision, for the blocks
@@ -373,7 +374,6 @@ theorem runFold_decisions_spec (s : SieveOptions) (P : Params) (es : Array Sieve
     ⦃ fun st' ↦ st'.folded = st.folded + 1 ∧ ∃ L, st'.decisions.toList =
         st.decisions.toList ++ L ∧ ∀ d ∈ L, d.block = st.folded + adaptLag + 1 ⦄ := by
   vcgen [runFold, adaptPrimes_true]
-  all_goals dsimp only at *
   all_goals first
     | exact exists_toList_ite_push _ _ _ _ _
     | exact ⟨[], (List.append_nil _).symm, fun _ h ↦ absurd h List.not_mem_nil⟩
@@ -420,7 +420,8 @@ theorem folded_correctionAfter (k : Nat) :
   induction k with
   | zero => rfl
   | succ k ih =>
-    exact ((runFold_decisions_spec s P _ _ _).le_wp trivial).1.trans congr($ih + 1)
+    exact ((Std.WP.Id.wp_apply_eq ..).mp ((runFold_decisions_spec s P _ _ _).le_wp trivial)).1.trans
+      congr($ih + 1)
 
 variable (H s P entries magics cls db shape iv bLow bHigh) in
 /-- The decisions after the folds of the first `k` blocks are those after the first `m ≤ k`
@@ -433,8 +434,9 @@ theorem exists_toList_decisions_correctionAfter {m k : Nat} (hmk : m ≤ k) :
   | base => exact ⟨[], by simp, by simp⟩
   | succ k hmk ih =>
     obtain ⟨L, hL, hb⟩ := ih
-    obtain ⟨-, L', hL', hb'⟩ := (runFold_decisions_spec s P entries.toArray
-      (correctionAfter H s P entries magics cls db shape iv bLow bHigh k) _).le_wp trivial
+    obtain ⟨-, L', hL', hb'⟩ := (Std.WP.Id.wp_apply_eq ..).mp ((runFold_decisions_spec s P
+      entries.toArray (correctionAfter H s P entries magics cls db shape iv bLow bHigh k) _).le_wp
+        trivial)
     refine ⟨L ++ L', ?_, fun d hd ↦ ?_⟩
     · rw [← List.append_assoc, ← hL, ← hL']
       rfl
@@ -466,7 +468,9 @@ theorem wf_correctionAfter (hdec : DecisionWF entries P.sp1 ⟨0, P.sp2, P.sp3�
   induction k with
   | zero => exact Correction.wf_start _ hdec
   | succ k ih =>
-    exact (runFold_spec s P entries _ _).le_wp ⟨ih, (ih.inForce k).1⟩
+    have h := (Std.WP.Id.wp_apply_eq ..).mp ((runFold_spec s P entries _ (blockReport H P.sp1
+      entries magics cls db shape iv bLow bHigh _ k)).le_wp ⟨ih, (ih.inForce k).1⟩)
+    exact h
 
 end
 
@@ -488,9 +492,10 @@ theorem findDecision_eq_of_toList_eq_append {decs decs' : Array Decision} {L : L
     (hL : ∀ d ∈ L, i < d.block) :
     Id.run (findDecision decs' i) = Id.run (findDecision decs i) := by
   have hs : decs'.size = decs.size + L.length := by simpa using congr(List.length $h)
-  obtain ⟨h1, h2, h3⟩ := (findDecision_spec decs i).le_wp ⟨h0, hb⟩
-  refine Decision.InForce.unique ((findDecision_spec decs' i).le_wp ⟨by lia,
-    congr(Decision.block $(Array.getElem!_eq_of_toList_eq_append h h0)).trans hb⟩)
+  obtain ⟨h1, h2, h3⟩ := (Std.WP.Id.wp_apply_eq ..).mp ((findDecision_spec decs i).le_wp ⟨h0, hb⟩)
+  refine Decision.InForce.unique ((Std.WP.Id.wp_apply_eq (findDecision decs' i) ..).mp
+    ((findDecision_spec decs' i).le_wp ⟨by lia,
+      congr(Decision.block $(Array.getElem!_eq_of_toList_eq_append h h0)).trans hb⟩))
     ⟨by rw [hs]; exact Nat.lt_add_right _ h1, ?_, fun j hj hj' ↦ ?_⟩
   · exact congr(Decision.block $(Array.getElem!_eq_of_toList_eq_append h h1)).trans_le h2
   · rcases Nat.lt_or_ge j decs.size with hjs | hjs
@@ -505,7 +510,8 @@ theorem getElem!_findDecision_eq_of_toList_eq_append {decs decs' : Array Decisio
     (h : decs'.toList = decs.toList ++ L) (hL : ∀ d ∈ L, i < d.block) :
     decs'[Id.run (findDecision decs' i)]! = decs[Id.run (findDecision decs i)]! := by
   rw [findDecision_eq_of_toList_eq_append h0 hb h hL]
-  exact Array.getElem!_eq_of_toList_eq_append h ((findDecision_spec decs i).le_wp ⟨h0, hb⟩).1
+  exact Array.getElem!_eq_of_toList_eq_append h
+    ((Std.WP.Id.wp_apply_eq ..).mp ((findDecision_spec decs i).le_wp ⟨h0, hb⟩)).1
 
 section
 
@@ -545,12 +551,12 @@ end
 -- The plan of the blocks and the fold of a block, as values for the contract of the run.
 private theorem blockPlan_value (shape : Shape) (bLow bHigh : Nat) :
     ⦃ True ⦄ shape.blockPlan bLow bHigh ⦃ fun p ↦ p = Id.run (shape.blockPlan bLow bHigh) ⦄ :=
-  ⟨fun _ ↦ rfl⟩
+  ⟨fun _ ↦ (Std.WP.Id.wp_apply_eq ..).mpr rfl⟩
 
 private theorem runFold_value (s : SieveOptions) (P : Params) (es : Array SieveEntry)
     (st : Correction) (b : BlockStat) :
     ⦃ True ⦄ runFold s P es st b ⦃ fun st' ↦ st' = Id.run (runFold s P es st b) ⦄ :=
-  ⟨fun _ ↦ rfl⟩
+  ⟨fun _ ↦ (Std.WP.Id.wp_apply_eq ..).mpr rfl⟩
 
 variable {σ : Type} (process : Int → Int → Int → σ → Answer σ)
 
@@ -706,7 +712,6 @@ theorem sieveRun_spec (c : List Int) (d H A : Nat) (fl : CheckFlags) (s : SieveO
           (blockPoints c d H fl s P entries magics cls db shape iv bLow bHigh x)) ⦄ := by
   vcgen [sieveRun, blockPlan_value, runFold_value] invariants
   | inv1 => SieveRunLoopInvariant process c d H fl s P entries magics cls db shape iv bLow bHigh r
-  all_goals subst plan
   all_goals try dsimp only at *
   all_goals first
     | exact sieveRunLoopInvariant_nil ‹_ ∧ _›.1 ‹_ ∧ _›.2 _
@@ -718,7 +723,7 @@ theorem sieveRun_spec (c : List Int) (d H A : Nat) (fl : CheckFlags) (s : SieveO
     | (obtain ⟨hs, hb, hc⟩ := ‹RowStore.Fits _ _ ∧ _›
        first
          | exact SieveRunLoopInvariant.quit ‹_› ‹_› hb ‹_›
-         | exact SieveRunLoopInvariant.append ‹_› ‹_› hs hb hc ‹_› ‹_›)
+         | exact SieveRunLoopInvariant.append ‹_› ‹_› hs hb hc rfl ‹_›)
 
 /-- `Ratpoints.Sieve.sieveRun_spec` as a plain statement. -/
 theorem fst_run_sieveRun (c : List Int) (d H A : Nat) (fl : CheckFlags) (s : SieveOptions)
@@ -735,8 +740,8 @@ theorem fst_run_sieveRun (c : List Int) (d H A : Nat) (fl : CheckFlags) (s : Sie
       store r)).1 = r.deliver process
         ((List.range (Id.run (shape.blockPlan bLow bHigh)).nblocks).flatMap
           (blockPoints c d H fl s P entries magics cls db shape iv bLow bHigh x)) :=
-  (sieveRun_spec process c d H A fl s P entries magics cls offsets db shape iv bLow bHigh store r hA
-    hw hdb hdec hforb hbLow hbHigh hH ht).le_wp ⟨hr, hs⟩ x hx
+  (Std.WP.Id.wp_apply_eq ..).mp ((sieveRun_spec process c d H A fl s P entries magics cls offsets db
+    shape iv bLow bHigh store r hA hw hdb hdec hforb hbLow hbHigh hH ht).le_wp ⟨hr, hs⟩) x hx
 
 /-- The contract of the run over the blocks with the correction of the moduli, per denominator: for
 sieve entries with what the run needs of them (`Ratpoints.Sieve.IsRunEntries`), the word `db` whose
@@ -924,7 +929,7 @@ theorem run_deliverSlots_eq_fst_run_sieveRun (c : List Int) (d H A : Nat) (fl : 
         store r)).1 := by
   rw [fst_run_sieveRun process c d H A fl s P entries magics cls offsets db shape iv bLow bHigh
     store hA hw hdb hdec hforb hbLow hbHigh hH ht hr hs hx,
-    (deliverSlots_spec process _ _ r).le_wp hr]
+    (Std.WP.Id.wp_apply_eq ..).mp ((deliverSlots_spec process _ _ r).le_wp hr)]
   exact congr(r.deliver process $(List.flatMap_congr fun i hi ↦
     toList_info_run_runBlock_appendPoint c d H A fl s P entries magics cls offsets db shape iv bLow
       bHigh hA hw hdb hdec hforb hbLow hbHigh hH ht (hk i) (List.mem_range.mp hi) (hst i) hx))

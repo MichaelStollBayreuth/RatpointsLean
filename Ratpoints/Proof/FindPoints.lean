@@ -10,6 +10,7 @@ public import Ratpoints.Proof.Region
 public import Ratpoints.Proof.SearchDens
 public import Ratpoints.Proof.Setup
 
+import Mathlib.Data.List.Flatten
 import Ratpoints.Mathlib.Data.List.Nodup
 import Ratpoints.Proof.Bounds
 import Ratpoints.Proof.BruteForce
@@ -667,13 +668,14 @@ private theorem isSoundRun_of_run_classOffsets {c : List ℤ} {bHigh : ℕ} {si 
   have hcls (b : ℕ) (hb : b < 64) :=
     packs_getElem!_fst_run_numClasses (Id.run (twoAdic c (degree c))) hb
   have hn' : n = max 1 (firstKeys _ 64) :=
-    hn.trans (Std.WP.Id.of_run_eq_wp rfl _ ((numPackings_spec _).le_wp fun b hb ↦ (hcls b hb).1))
+    hn.trans ((Std.WP.Id.wp_apply_eq (numPackings _) ..).mp
+      ((numPackings_spec _).le_wp fun b hb ↦ (hcls b hb).toWF))
   have hsize : firstKeys (Id.run (numClasses (Id.run (twoAdic c (degree c))))).1 64 *
       si.entries.length ≤ (Array.replicate (n * max si.entries.length 1) (0 : ℕ)).size := by
     rw [Array.size_replicate, hn']
     exact Nat.mul_le_mul (Nat.le_max_right _ _) (Nat.le_max_left _ _)
   obtain ⟨hbits, ⟨f, hf⟩, hoff⟩ := Std.WP.Id.of_run_eq_wp rfl _
-    ((classOffsets_spec _ si.entries _).le_wp ⟨hi.packable, fun b hb ↦ (hcls b hb).1, hsize⟩)
+    ((classOffsets_spec _ si.entries _).le_wp ⟨hi.packable, fun b hb ↦ (hcls b hb).toWF, hsize⟩)
   rw [← hco] at hbits hf hoff
   simp only at hbits hf hoff
   subst hf
@@ -705,31 +707,31 @@ private def searchShapeArgs (c : List ℤ) (d H : ℕ) (s : SieveOptions) (bLow 
 -- The components of the search, as values for its contract.
 private theorem setupUs1_value (c : List ℤ) (d bHigh : ℕ) :
     ⦃ True ⦄ Setup.setupUs1 c d bHigh ⦃ fun r ↦ r = Id.run (Setup.setupUs1 c d bHigh) ⦄ :=
-  ⟨fun _ ↦ rfl⟩
+  ⟨fun _ ↦ (Std.WP.Id.wp_apply_eq ..).mpr rfl⟩
 
 private theorem twoAdic_value (c : List ℤ) (d : ℕ) :
     ⦃ True ⦄ twoAdic c d ⦃ fun r ↦ r = Id.run (twoAdic c d) ⦄ :=
-  ⟨fun _ ↦ rfl⟩
+  ⟨fun _ ↦ (Std.WP.Id.wp_apply_eq ..).mpr rfl⟩
 
 private theorem numClasses_value (nb : Vector UInt64 64) :
     ⦃ True ⦄ numClasses nb ⦃ fun r ↦ r = Id.run (numClasses nb) ⦄ :=
-  ⟨fun _ ↦ rfl⟩
+  ⟨fun _ ↦ (Std.WP.Id.wp_apply_eq ..).mpr rfl⟩
 
 private theorem meanBitsPerWord_value (a : ShapeArgs) :
     ⦃ True ⦄ meanBitsPerWord a ⦃ fun r ↦ r = Id.run (meanBitsPerWord a) ⦄ :=
-  ⟨fun _ ↦ rfl⟩
+  ⟨fun _ ↦ (Std.WP.Id.wp_apply_eq ..).mpr rfl⟩
 
 private theorem sievingInfo_value (c : List ℤ) (d : ℕ) (u checkDenom mayExtend noCheck : Bool)
     (s : SieveOptions) (a : ShapeArgs) (bpw : Float) :
     ⦃ True ⦄ sievingInfo c d u checkDenom mayExtend noCheck s a bpw
     ⦃ fun r ↦ r = Id.run (sievingInfo c d u checkDenom mayExtend noCheck s a bpw) ⦄ :=
-  ⟨fun _ ↦ rfl⟩
+  ⟨fun _ ↦ (Std.WP.Id.wp_apply_eq ..).mpr rfl⟩
 
 private theorem moduli_value (c : List ℤ) (d H : ℕ) (s : SieveOptions) (si : SievingInfo)
     (useJacobi : Bool) (bHigh : ℕ) :
     ⦃ True ⦄ Report.moduli c d H s si useJacobi bHigh
     ⦃ fun r ↦ r = Id.run (Report.moduli c d H s si useJacobi bHigh) ⦄ :=
-  ⟨fun _ ↦ rfl⟩
+  ⟨fun _ ↦ (Std.WP.Id.wp_apply_eq ..).mpr rfl⟩
 
 private theorem sieving_value {σ : Type} (process : ℤ → ℤ → ℤ → σ → Answer σ) (c : List ℤ)
     (d H : ℕ) (s : SieveOptions) (P : Params) (fl : CheckFlags) (useSquares : Bool)
@@ -741,7 +743,7 @@ private theorem sieving_value {σ : Type} (process : ℤ → ℤ → ℤ → σ 
       magics cls db store bLow bHigh domain r
     ⦃ fun r' ↦ r'.1 = (Id.run (sieving process c d H s P fl useSquares us1 checkDenom useJacobi
         forb forbVal entries magics cls db store bLow bHigh domain r)).1 ⦄ :=
-  ⟨fun _ ↦ rfl⟩
+  ⟨fun _ ↦ (Std.WP.Id.wp_apply_eq ..).mpr rfl⟩
 
 private theorem chooseAndSearch_value {σ : Type} (process : ℤ → ℤ → ℤ → σ → Answer σ)
     (c : List ℤ) (d : ℕ) (s : SieveOptions) (mayExtend : Bool) (fl : CheckFlags)
@@ -750,7 +752,7 @@ private theorem chooseAndSearch_value {σ : Type} (process : ℤ → ℤ → ℤ
     ⦃ True ⦄ chooseAndSearch process c d s mayExtend fl us1 a bpw sturmEmpty print r
     ⦃ fun r' ↦ r'.1 = (Id.run (chooseAndSearch process c d s mayExtend fl us1 a bpw sturmEmpty
         print r)).1 ⦄ :=
-  ⟨fun _ ↦ rfl⟩
+  ⟨fun _ ↦ (Std.WP.Id.wp_apply_eq ..).mpr rfl⟩
 
 -- The delivery after the choice of the moduli and the search after it, with the print channel that
 -- prints nothing, along its paths for the result `si` of the choice: the delivery as it came after
@@ -773,7 +775,7 @@ private theorem chooseAndSearch_spec_paths {σ : Type} (process : ℤ → ℤ �
   rcases si with p | si <;>
   · vcgen [chooseAndSearch, sievingInfo_value, moduli_value, sieving_value]
     all_goals subst_vars
-    all_goals simp_all
+    all_goals simp_all +zetaDelta
 
 -- The data and the count of the search, with the print channel that prints nothing, along its
 -- paths, for the classes and the word of the 2-adic information and the 2-adic exit `ex`: the
@@ -798,7 +800,7 @@ private theorem searchPoints_spec_paths {σ : Type} (process : ℤ → ℤ → �
   all_goals subst_vars
   all_goals obtain ⟨rfl, rfl⟩ :=
     Prod.mk.inj (‹((_ : Vector NumClass 64), (_ : UInt64)) = _›.trans hcd)
-  all_goals simp only [Delivery.print_fun_id, searchShapeArgs] at *
+  all_goals simp +zetaDelta only [Delivery.print_fun_id, searchShapeArgs] at *
   all_goals split_ifs <;> rfl
 
 -- `Ratpoints.searchPoints_spec_paths` with `Ratpoints.chooseAndSearch_spec_paths`, as an equation,
@@ -845,8 +847,9 @@ private theorem run_sievingInfo_spec (c : List ℤ) (u mayExtend noCheck : Bool)
         bpw) = .error p → ∀ H q, ¬IsPoint c H q) ∧
       ∀ si, Id.run (sievingInfo c (degree c) u (degree c % 2 == 0) mayExtend noCheck s.normalize a
         bpw) = .ok si → IsSievingInfo c a.bHigh si :=
-  Std.WP.Id.of_run_eq_wp rfl _ ((sievingInfo_spec c u _ mayExtend noCheck s.normalize a bpw).le_wp
-    ⟨s.numPrimes_normalize_le, fun h ↦ by simpa using h⟩)
+  (Std.WP.Id.wp_apply_eq (sievingInfo c (degree c) u _ mayExtend noCheck s.normalize a bpw) ..).mp
+    ((sievingInfo_spec c u _ mayExtend noCheck s.normalize a bpw).le_wp
+      ⟨s.numPrimes_normalize_le, fun h ↦ by simpa using h⟩)
 
 -- After the exits, the sieving with a result of the choice of the moduli as its contract gives it
 -- delivers the points of the denominators of the search from `bLow` to `bHigh` in the well-formed

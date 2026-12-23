@@ -109,7 +109,7 @@ theorem forall₂_scaledCoeffsMod (c : List ℤ) (d m r : ℕ) :
   rw [scaledCoeffsMod, scaledCoeffs, List.forall₂_map_left_iff, List.forall₂_map_right_iff]
   refine List.forall₂_same.mpr fun k _ ↦ (Int.mod_modEq _ _).mul ?_
   rw [powMod_eq]
-  push_cast [Int.natCast_mod]
+  push_cast [Int.natCast_emod]
   exact Int.mod_modEq _ _
 
 theorem hornerMod_scaledCoeffsMod_modEq (c : List ℤ) (m r x : ℕ) :
@@ -142,7 +142,7 @@ theorem sqTable_sq {m : ℕ} (hm : 0 < m) (y : ℤ) : (sqTable m)[(y ^ 2 % m).to
   have hy : (y % m).toNat < m := by lia [Int.emod_lt_of_pos y hm']
   have heq : (y % m).toNat * (y % m).toNat % m = (y ^ 2 % m).toNat := by
     rw [← Int.natCast_inj]
-    push_cast [Int.toNat_of_nonneg (Int.emod_nonneg _ hm'.ne'), Int.natCast_mod]
+    push_cast [Int.toNat_of_nonneg (Int.emod_nonneg _ hm'.ne'), Int.natCast_emod]
     rw [← Int.mul_emod, sq]
   refine Array.getElem!_foldl_set!_eq_true _ _ (by simpa [← heq] using Nat.mod_lt _ hm)
     (.inr ⟨_, List.mem_range.mpr hy, heq⟩)
@@ -186,7 +186,7 @@ theorem getElem!_admitRow {c : List ℤ} {m r x : ℕ} (hm : 0 < m) (hx : x < m)
 theorem intCast_mul_modEq_one {b u m : ℕ} (h : b % m * u % m = 1 % m) :
     (b : ℤ) * u ≡ 1 [ZMOD m] := by
   have := congr((($h : ℕ) : ℤ))
-  push_cast [Int.natCast_mod] at this
+  push_cast [Int.natCast_emod] at this
   exact ((Int.mod_modEq _ _).mul_right _).symm.trans this
 
 /-- For `b u ≡ 1` modulo `m`, `F(x u, 1)` is a square modulo `m` for every `x ≡ a` with
@@ -198,7 +198,7 @@ theorem binaryForm_mul_modEq_sq {c : List ℤ} {m : ℕ} {a y : ℤ} {b u x : �
   have hD : degree c + degree c % 2 = 2 * ((degree c + degree c % 2) / 2) := by lia
   have hbu := intCast_mul_modEq_one hru
   have hv : ((x * u % m : ℕ) : ℤ) * b ≡ a [ZMOD m] := by
-    push_cast [Int.natCast_mod]
+    push_cast [Int.natCast_emod]
     calc (x * u % m : ℤ) * b ≡ x * u * b [ZMOD m] := (Int.mod_modEq _ _).mul_right _
       _ = x * (b * u) := by ring
       _ ≡ x * 1 [ZMOD m] := hbu.mul_left _
@@ -286,12 +286,12 @@ theorem getElem!_admitRow_of_isCandidate {c : List ℤ} {m : ℕ} (hm : 0 < m) {
   refine (binaryForm_modEq c ?_ ?_).trans (by rw [hy])
   · rw [Int.toNat_of_nonneg (Int.emod_nonneg a hm'.ne')]
     exact Int.mod_modEq a m
-  · push_cast [Int.natCast_mod]
+  · push_cast [Int.natCast_emod]
     exact Int.mod_modEq _ _
 
 theorem natMod_eq_toNat_of_dvd {m : ℕ} {a : ℤ} {k : ℕ} (h : (m : ℤ) ∣ a - k) :
     k % m = (a % (m : ℤ)).toNat := by
-  rw [← (Int.modEq_iff_dvd.mpr h).eq, ← Int.natCast_mod, Int.toNat_natCast]
+  rw [← (Int.modEq_iff_dvd.mpr h).eq, ← Int.natCast_emod, Int.toNat_natCast]
 
 theorem admits_mkTable_of_isCandidate {c : List ℤ} {m : ℕ} (hm : 0 < m) {a : ℤ} {b : ℕ}
     (h : IsCandidate c a b) :

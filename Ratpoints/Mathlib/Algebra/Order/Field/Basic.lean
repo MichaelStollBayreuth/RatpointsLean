@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Order.Field.Basic
 
+import Mathlib.Algebra.Order.Ring.Cast
 import Mathlib.Data.Int.Cast.Field
 import Mathlib.Data.Nat.Cast.Field
 

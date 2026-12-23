@@ -8,6 +8,7 @@ module
 public import Ratpoints.Proof.FindPoints
 public import Ratpoints.Proof.SturmRegion
 
+import Mathlib.Data.List.Flatten
 import Ratpoints.Proof.Bounds
 import Ratpoints.Proof.BruteForce
 import Ratpoints.Proof.Containers

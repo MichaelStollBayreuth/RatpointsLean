@@ -536,9 +536,13 @@ theorem chain_spec (c : List Int) (d : Nat) :
   | inv2 _ cur _ _ _ ch _ => .mk (ReduceInvariant ch[cur - 1]! ch[cur - 2]!)
   | inv3 => .ofMeasure fun x : Option (Option (Array (Array Int))) × Array Int ↦ x.2.size
   | inv4 => fun pref _ g ↦ ContentInvariant pref g
-  | inv5 _ cur _ _ _ ch _ _ t _ _ _ => .mk (DropZerosInvariant (reduce ch[cur - 1]! t).pop)
+  | inv5 => .mk (DropZerosInvariant t)
   | inv6 => .ofMeasure fun t : Array Int ↦ t.size
   all_goals try vc_simp
+  -- the measure and the invariant of a pass, each its own condition
+  all_goals try first
+    | vc_leaf DropZerosInvariant.pop _ _
+    | vc_leaf ReduceInvariant.of_size_ne_zero _ _ _ _
   all_goals solve_by_elim (maxDepth := 10) [chainInvariant_nil, ChainInvariant.isChainResult,
     ChainInvariant.isChainResult_some, ChainInvariant.reduceInvariant,
     ChainInvariant.of_reduceInvariant_some, ChainInvariant.push_of_size_eq_one,
@@ -713,12 +717,13 @@ theorem run_evalSign {row : Array Int} (num : Int64) {denexp : Int64} (h0 : 0 �
     (h : denexp.toInt * row.size < 2 ^ 63) :
     Id.run (evalSign row num denexp) =
       (hornerValue row num.toInt denexp.toInt.toNat (row.size - 1)).sign :=
-  Std.WP.Id.of_run_eq_wp rfl _ ((evalSign_spec row num denexp).le_wp ⟨h0, h⟩)
+  Std.WP.Id.of_run_eq_wp (prog := evalSign row num denexp) rfl _
+    ((evalSign_spec row num denexp).le_wp ⟨h0, h⟩)
 
 -- The sign of a row at the midpoint, as a value for the contract of `Ratpoints.Sturm.signsAt`.
 private theorem evalSign_value (row : Array Int) (num denexp : Int64) :
     ⦃ True ⦄ evalSign row num denexp ⦃ fun r ↦ r = Id.run (evalSign row num denexp) ⦄ :=
-  ⟨fun _ ↦ rfl⟩
+  ⟨fun _ ↦ (Std.WP.Id.wp_apply_eq ..).mpr rfl⟩
 
 @[spec]
 theorem signsAt_spec (rows : Array (Array Int)) (k : Nat) (nm dem : Int64) :
@@ -730,14 +735,14 @@ theorem signsAt_spec (rows : Array (Array Int)) (k : Nat) (nm dem : Int64) :
           ((List.range' 2 (k - 1)).map fun n ↦ Id.run (evalSign rows[n]! nm dem))) ⦄ := by
   vcgen [signsAt, evalSign_value] invariants
   | inv1 => fun _ suff x ↦ SignsAtInvariant (fun n ↦ Id.run (evalSign rows[n]! nm dem))
-    ((if s0 * s1 = -1 then 1 else 0) + signCount (if s1 = 0 then s0 else s1)
-      ((ForIn.toList [2:k + 1]).map fun n ↦ Id.run (evalSign rows[n]! nm dem))) suff x
+    (cmid + signCount s ((ForIn.toList [2:k + 1]).map fun n ↦ Id.run (evalSign rows[n]! nm dem)))
+    suff x
   all_goals first
     | exact signsAtInvariant_init _ _ _ _
-    | exact SignsAtInvariant.eq ‹_› ‹_› ‹_›
-    | exact ‹SignsAtInvariant _ _ _ _›.of_cons_neg ‹_› ‹_›
-    | exact ‹SignsAtInvariant _ _ _ _›.of_cons_ne ‹_› ‹_› ‹_›
-    | exact ‹SignsAtInvariant _ _ _ _›.of_cons_zero ‹_› ‹_› ‹_›
+    | exact SignsAtInvariant.eq rfl rfl ‹_›
+    | exact ‹SignsAtInvariant _ _ _ _›.of_cons_neg rfl ‹_›
+    | exact ‹SignsAtInvariant _ _ _ _›.of_cons_ne rfl ‹_› ‹_›
+    | exact ‹SignsAtInvariant _ _ _ _›.of_cons_zero rfl ‹_› ‹_›
 
 /-- `Ratpoints.Sturm.signsAt_spec` as a plain statement: the signs `σ 0` and `σ 1` of `f` and `f'`
 at the midpoint, and the number of sign changes of `σ 0, …, σ k`, the signs of the rows of the
@@ -749,7 +754,8 @@ theorem run_signsAt (rows : Array (Array Int)) (k : Nat) (nm dem : Int64) :
         + signCount (if Id.run (evalSign rows[1]! nm dem) = 0 then Id.run (evalSign rows[0]! nm dem)
           else Id.run (evalSign rows[1]! nm dem))
           ((List.range' 2 (k - 1)).map fun n ↦ Id.run (evalSign rows[n]! nm dem))) :=
-  Std.WP.Id.of_run_eq_wp rfl _ ((signsAt_spec rows k nm dem).le_wp trivial)
+  Std.WP.Id.of_run_eq_wp (prog := signsAt rows k nm dem) rfl _
+    ((signsAt_spec rows k nm dem).le_wp trivial)
 
 @[spec]
 theorem countsAtInfinity_spec (rows : Array (Array Int)) (k : Nat) :
@@ -885,15 +891,16 @@ theorem intersect_spec (loc ivs : Array (Double × Double)) :
     | exact intersectInvariant_zero loc ivs
     | exact ‹IntersectInvariant _ _ true _›.eq
     | exact ‹_ ∧ IntersectInvariant _ _ false _›.2.exit ‹_›
-    | exact ⟨by lia, ‹_ ∧ IntersectInvariant _ _ false _›.2.push_left ‹_› ‹_› ‹_›⟩
-    | exact ⟨by lia, ‹_ ∧ IntersectInvariant _ _ false _›.2.push_right ‹_› ‹_› ‹_›⟩
-    | exact ⟨by lia, ‹_ ∧ IntersectInvariant _ _ false _›.2.skip_left ‹_› ‹_› ‹_› ‹_›⟩
-    | exact ⟨by lia, ‹_ ∧ IntersectInvariant _ _ false _›.2.skip_right ‹_› ‹_› ‹_› ‹_›⟩
+    | exact ‹_ ∧ IntersectInvariant _ _ false _›.2.push_left ‹_› ‹_› ‹_›
+    | exact ‹_ ∧ IntersectInvariant _ _ false _›.2.push_right ‹_› ‹_› ‹_›
+    | exact ‹_ ∧ IntersectInvariant _ _ false _›.2.skip_left ‹_› ‹_› ‹_› ‹_›
+    | exact ‹_ ∧ IntersectInvariant _ _ false _›.2.skip_right ‹_› ‹_› ‹_› ‹_›
+    | lia
 
 /-- `Ratpoints.Sturm.intersect_spec` as a plain statement. -/
 theorem toList_run_intersect (loc ivs : Array (Double × Double)) :
     (Id.run (intersect loc ivs)).toList = intersectList loc.toList ivs.toList :=
-  Std.WP.Id.of_run_eq_wp rfl _ ((intersect_spec loc ivs).le_wp trivial)
+  Std.WP.Id.of_run_eq_wp (prog := intersect loc ivs) rfl _ ((intersect_spec loc ivs).le_wp trivial)
 
 /-! ### The Sturm step -/
 

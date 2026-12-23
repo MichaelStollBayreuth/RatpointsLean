@@ -200,7 +200,7 @@ theorem outward_spec (x : Double) (v : ℚ) (dir : ℤ) :
     | vc_leaf OutwardInvariant.post _
     | exact OutwardInvariant.exit_of_cond ‹_› ‹_›
     | exact OutwardInvariant.exit_of_not_isFinite ‹_› ‹_›
-    | exact OutwardInvariant.step ‹_› ‹_› ‹_›
+    | vc_leaf OutwardInvariant.step ‹_› ‹_› ‹_›
 
 theorem run_outward {x : Double} (v : ℚ) (dir : ℤ) (hf : x.isFinite = true) :
     (Id.run (outward x v dir)).isNaN = false ∧
@@ -209,7 +209,7 @@ theorem run_outward {x : Double} (v : ℚ) (dir : ℤ) (hf : x.isFinite = true) 
       (dir < 0 → (v : WithBotTop ℚ) < doubleValue (nextUp x).bits → ∀ y : Double,
         y.isNaN = false → doubleValue y.bits ≤ v →
           doubleValue y.bits ≤ doubleValue (Id.run (outward x v dir)).bits) :=
-  Std.WP.Id.of_run_eq_wp rfl _ ((outward_spec x v dir).le_wp hf)
+  (Std.WP.Id.wp_apply_eq (outward x v dir) ..).mp ((outward_spec x v dir).le_wp hf)
 
 /-- The number `q` that `Ratpoints.Cli.scanEnd` takes as the end that the word `w` denotes, `x`
 being the double that `strtod` reads from it, copied from `Ratpoints.Cli.scanEnd`
@@ -785,14 +785,14 @@ theorem inRegion_spec (a b : ℤ) (e : Array ExactEnd) (n : ℕ) :
   all_goals first
     | exact inRegionInvariant_zero _ _ _
     | exact InRegionInvariant.post ‹_› ‹_›
-    | exact InRegionInvariant.step_lt ‹_› ‹_› ‹_› ‹_›
-    | exact InRegionInvariant.step_ge ‹_› ‹_› ‹_› ‹_›
+    | vc_leaf InRegionInvariant.step_lt ‹_› ‹_› ‹_› ‹_›
+    | vc_leaf InRegionInvariant.step_ge ‹_› ‹_› ‹_› ‹_›
     | exact InRegionInvariant.exit ‹_› ‹_ ∧ _›.2
 
 theorem run_inRegion (a b : ℤ) {e : Array ExactEnd} {n : ℕ}
     (hc : ChainEnds (fun j ↦ e[j]!.value) (2 * n)) :
     Id.run (inRegion a b e n) = true ↔ InExactRegion e n (a / b) :=
-  Std.WP.Id.of_run_eq_wp rfl _ ((inRegion_spec a b e n).le_wp hc)
+  (Std.WP.Id.wp_apply_eq (inRegion a b e n) ..).mp ((inRegion_spec a b e n).le_wp hc)
 
 /-! ### Joining the intervals -/
 
@@ -1117,7 +1117,7 @@ theorem run_joinIntervals {dom : List (Double × Double)} (h : NoNaN dom) :
       (∀ x, (∃ p ∈ dom, InPair p x) → ∃ p ∈ Id.run (joinIntervals dom), InPair p x) ∧
       (JoinsWell dom → AreSearchIntervals ((Id.run (joinIntervals dom)).map
         fun p ↦ (doubleValue p.1.bits, doubleValue p.2.bits))) :=
-  Std.WP.Id.of_run_eq_wp rfl _ ((joinIntervals_spec dom).le_wp h)
+  (Std.WP.Id.wp_apply_eq (joinIntervals dom) ..).mp ((joinIntervals_spec dom).le_wp h)
 
 end Cli
 

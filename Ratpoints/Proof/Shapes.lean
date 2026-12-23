@@ -335,7 +335,7 @@ private theorem denInfoTest_spec {info : List Setup.DenInfo} {b : ℕ}
 
 theorem run_denInfoTest_eq_true {info : List Setup.DenInfo} {b : ℕ}
     (hinfo : ∀ e ∈ info, e.excludes b = false) : Id.run (denInfoTest info b) = true :=
-  (denInfoTest_spec hinfo).le_wp trivial
+  (Std.WP.Id.wp_apply_eq (denInfoTest info b) ..).mp ((denInfoTest_spec hinfo).le_wp trivial)
 
 /-- The valuation test of the divisor shape, with the slopes of the divisor set-up, lets the
 denominator of every point through: for `v_p(b) ≥ slope` the term `c_d a ^ d b` of `F(a, b)` alone
@@ -396,13 +396,14 @@ theorem wordsDens_spec (db : UInt64) (forb : List ForbiddenEntry) (bLow bHigh : 
       (WalkWordInvariant (fun t ↦ [64 * cur + t]) (wordBits db forb bLow bHigh cur) out0)
   | inv3 => .ofMeasure fun s : Array ℕ × UInt64 ↦ s.2.toNat
   all_goals try vc_simp
-  all_goals subst_vars
   all_goals first
     | exact walkWhileInvariant_self (walkWordInvariant_zero ..)
     | exact bne_iff_ne.mp ‹_›
     | exact WalkWhileInvariant.exit ‹_› ‹_›
-    | exact WalkWhileInvariant.and_sub_one ‹_› ‹_› fun _ hcl hk ↦
+    | vc_leaf WalkWhileInvariant.and_sub_one ‹_› ‹_› fun _ hcl hk ↦
         hk.append_ctz hcl (bne_iff_ne.mp ‹_›)
+    | exact (WalkWhileInvariant.and_sub_one ‹_› ‹_› fun _ hcl hk ↦
+        WalkWordInvariant.append_ctz hk hcl (bne_iff_ne.mp ‹_›)).1
     | grind [WalkWordInvariant.toList_eq, List.map_eq_flatMap]
 
 -- The words of the entries of the word shape: bit `t < 64` of word `w mod p` says whether
@@ -502,12 +503,12 @@ theorem Shape.bits_ne_zero_of_mem_dens (s : Shape) {db : UInt64} {cls : Vector N
 -- The Jacobi test by tables, as a value for the contract of the tests.
 private theorem jacobiTest_value (ji : JacobiInfo) (b : ℕ) :
     ⦃ True ⦄ jacobiTest ji b ⦃ fun r ↦ r = Id.run (jacobiTest ji b) ⦄ :=
-  ⟨fun _ ↦ rfl⟩
+  ⟨fun _ ↦ (Std.WP.Id.wp_apply_eq ..).mpr rfl⟩
 
 -- The Jacobi symbol by the binary algorithm, as a value for the contract of the tests.
 private theorem jacobi_value (b : ℕ) (lcf : ℤ) :
     ⦃ True ⦄ jacobi b lcf ⦃ fun r ↦ r = Id.run (jacobi b lcf) ⦄ :=
-  ⟨fun _ ↦ rfl⟩
+  ⟨fun _ ↦ (Std.WP.Id.wp_apply_eq ..).mpr rfl⟩
 
 -- The test of the loop of `Ratpoints.Sieve.wordsTest` on an entry that does not exclude `b`.
 private theorem not_testBit_of_mem {forbVal pref suff : List ForbiddenVal} {cur : ForbiddenVal}
@@ -539,7 +540,8 @@ theorem run_wordsTest_eq_true {forbVal : List ForbiddenVal} {useJacobi : Bool}
     (hval : ∀ e ∈ forbVal, e.excludes b = false)
     (hjac : fast = none → useJacobi = true → Id.run (jacobi b lcf) = 1) :
     Id.run (wordsTest forbVal useJacobi fast lcf b) = true :=
-  (wordsTest_spec hfast hval hjac).le_wp trivial
+  (Std.WP.Id.wp_apply_eq (wordsTest forbVal useJacobi fast lcf b) ..).mp
+    ((wordsTest_spec hfast hval hjac).le_wp trivial)
 
 /-! ### The tests let the denominators of the points through -/
 

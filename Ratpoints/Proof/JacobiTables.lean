@@ -371,7 +371,7 @@ theorem JacobiSetupLoopInvariant.isJacobiInfo {lcf : ℤ} {bHigh v r w n3 u : �
 -- The table of the non-squares, as a value for the contract of the set-up.
 private theorem nonSquares_value (q : ℕ) :
     ⦃ True ⦄ nonSquares q ⦃ fun r ↦ r = Id.run (nonSquares q) ⦄ :=
-  ⟨fun _ ↦ rfl⟩
+  ⟨fun _ ↦ (Std.WP.Id.wp_apply_eq ..).mpr rfl⟩
 
 section
 
@@ -392,7 +392,6 @@ theorem jacobiSetup_spec (lcf : ℤ) (bHigh : ℕ) :
         ji.magic.toList = ji.primes.map fun x ↦ magic x.1 ⦄ := by
   vcgen [jacobiSetup, Setup.valuation_value, nonSquares_value] invariants
   | inv1 => fun _ suff st ↦ JacobiSetupLoopInvariant lcf v suff st
-  all_goals try dsimp only at *
   all_goals first
     | exact jacobiSetupLoopInvariant_empty ‹_› _ _
     | exact JacobiSetupLoopInvariant.of_cons ‹_›
@@ -400,7 +399,9 @@ theorem jacobiSetup_spec (lcf : ℤ) (bHigh : ℕ) :
     | exact (nomatch ‹none = some _›)
     | exact (JacobiSetupLoopInvariant.false_of_some ‹_› ‹_› ‹_›).elim
     | vc_leaf JacobiSetupLoopInvariant.isJacobiInfo _ _ _ _ _ _
-    | exact JacobiSetupLoopInvariant.push ‹_› ‹_› ‹_› ‹_› (by simp_all) (by simp_all)
+    | exact (JacobiSetupLoopInvariant.isJacobiInfo ‹_› ‹_› ‹_› ‹_› ‹_› ‹_›).2.2.2.1 _ ‹_›
+    | exact JacobiSetupLoopInvariant.push ‹_› ‹_› ‹_› ‹_› (by simp_all +zetaDelta)
+        (by simp_all +zetaDelta)
 
 end
 
@@ -591,15 +592,17 @@ theorem jacobiTest_spec (ji : JacobiInfo) (b : ℕ) :
           fun p ↦ decide (p ≠ 2 ∧ p ∉ ji.primes.map Prod.fst)).prod % x.1]!)
         ji.sign[(b.primeFactorsList.filter
           fun p ↦ decide (p ≠ 2 ∧ p ∉ ji.primes.map Prod.fst)).prod % 8]!) ⦄ := by
+  -- the program's `let mut b` shadows the argument
+  rename' b => b0
   vcgen [jacobiTest] invariants
-  | inv1 => fun pref _ b' ↦ JacobiTestInvariant ji b (pref.map Prod.fst) b'
+  | inv1 => fun pref _ b' ↦ JacobiTestInvariant ji b0 (pref.map Prod.fst) b'
   | inv2 b' _ => fun pref _ s ↦ JacobiTestSignInvariant ji b' (pref.map Prod.fst) s
-  | inv3 pref q _ _ _ _ _ _ => JacobiDivideInvariant ji b (pref.map Prod.fst) q
+  | inv3 pref q _ _ _ _ _ _ => JacobiDivideInvariant ji b0 (pref.map Prod.fst) q
   | inv4 => .ofMeasure fun b' : ℕ ↦ b'
   all_goals try vc_simp [List.map_append, List.map_cons, List.map_nil, List.zipIdx_map_fst]
   all_goals first
     | exact UInt64.ofNat_ne_zero_of_lt ‹JacobiTestPre _ _›.pos ‹JacobiTestPre _ _›.lt_size
-    | exact jacobiTestInvariant_nil ‹_› ‹_›
+    | exact jacobiTestInvariant_nil ‹_› rfl
     | exact jacobiTestSignInvariant_nil _ _
     | exact JacobiTestSignInvariant.not_eq_not_foldl ‹_› ‹_›
     | exact JacobiTestSignInvariant.append_some ‹_› ‹_› ‹_› ‹_› ‹_›
@@ -607,7 +610,7 @@ theorem jacobiTest_spec (ji : JacobiInfo) (b : ℕ) :
     | exact JacobiTestInvariant.jacobiDivideInvariant ‹_›
     | exact JacobiDivideInvariant.jacobiTestInvariant ‹_›
     | exact JacobiDivideInvariant.exit ‹_› ‹_› ‹_› ‹_›
-    | exact JacobiDivideInvariant.div ‹_› ‹_› ‹_› ‹_›
+    | vc_leaf JacobiDivideInvariant.div ‹_› ‹_› ‹_› ‹_›
 
 end
 
@@ -646,7 +649,7 @@ theorem jacobiSym_pow_eq_mul {q b e : ℕ} {o : Option (Array Bool)} [hq : Fact 
   have hr : b % q ≠ 0 := fun h ↦ hqb (Nat.dvd_of_mod_eq_zero h)
   have hJe : J(q | b) ^ e = J(q | b) := by
     rcases hJ with h | h <;> simp [h, (Nat.odd_iff.mpr he).neg_one_pow]
-  rw [hJe, jacobiSym.natCast_eq_ite_mul_legendreSym hq2 hb, legendreSym.mod, ← Int.natCast_mod,
+  rw [hJe, jacobiSym.natCast_eq_ite_mul_legendreSym hq2 hb, legendreSym.mod, ← Int.natCast_emod,
     legendreSym_eq_ite_getElem!_nonSquares hq2 hr (Nat.mod_lt _ hq.out.pos),
     ZMod.χ₄_nat_eq_if_mod_four]
   simp only [Option.isSome_some, Bool.true_and, Nat.and_two_ne_zero_iff hqo, Option.elim_some]

@@ -174,11 +174,12 @@ theorem Shape.segments_spec (s : Shape) (bLow bHigh : Nat) :
   all_goals first
     | exact toList_push_of_eq_map ‹_› _ rfl
     | rfl
-    | (rename_i h; cases s <;> simpa [List.range_eq_range', Shape.numSegs] using h)
+    | (rename_i h; cases s <;> simpa +zetaDelta [List.range_eq_range', Shape.numSegs] using h)
 
 theorem Shape.toList_fst_run_segments (s : Shape) (bLow bHigh : Nat) :
     (Id.run (s.segments bLow bHigh)).1.toList = (List.range s.numSegs).map (s.segment bLow bHigh) :=
-  Std.WP.Id.of_run_eq_wp rfl _ ((s.segments_spec bLow bHigh).le_wp trivial)
+  Std.WP.Id.of_run_eq_wp (prog := s.segments bLow bHigh) rfl _
+    ((s.segments_spec bLow bHigh).le_wp trivial)
 
 /-- The blocks `plan` are well-formed: blocks of at least one step, and the first block of each
 segment the number of the blocks of the segments before it
@@ -243,7 +244,7 @@ private theorem BlockPlanInvariant.wf {len : Nat} {segs : Array (Nat × Nat)} {n
 -- The segments, as a value for the contract of the blocks.
 private theorem segments_value (s : Shape) (bLow bHigh : Nat) :
     ⦃ True ⦄ s.segments bLow bHigh ⦃ fun r ↦ r = Id.run (s.segments bLow bHigh) ⦄ :=
-  ⟨fun _ ↦ rfl⟩
+  ⟨fun _ ↦ (Std.WP.Id.wp_apply_eq ..).mpr rfl⟩
 
 open Std.WP Lean.Order in
 /-- The blocks that `Ratpoints.Sieve.Shape.blockPlan` makes are well-formed, over the segments
@@ -343,7 +344,7 @@ theorem BlockPlan.WF.steps_spec {plan : BlockPlan} (h : plan.WF) (i : Nat) :
   all_goals try vc_simp [SegmentSearchInvariant]
   all_goals first
     | exact h.segment_pre ‹_›
-    | exact h.segment_succ ‹_› ‹_› ‹_›
+    | vc_leaf h.segment_succ ‹_› ‹_› ‹_›
     | rfl
     | exact ‹_ ∧ _ ∧ (True → _)›.1
     | exact ‹_ ∧ _ ∧ (True → _)›.2.1
@@ -357,7 +358,7 @@ theorem BlockPlan.WF.run_steps {plan : BlockPlan} (h : plan.WF) {i : Nat}
     ∃ seg < plan.segs.size, plan.segBlock[seg]! ≤ i ∧ i < plan.segBlock[seg + 1]! ∧
       Id.run (plan.steps i) =
         (seg, blockRange plan.segs[seg]!.1 plan.segs[seg]!.2 plan.len (i - plan.segBlock[seg]!)) :=
-  have h' := (h.steps_spec i).le_wp hi
+  have h' := (Std.WP.Id.wp_apply_eq ..).mp ((h.steps_spec i).le_wp hi)
   ⟨_, h'.1, h'.2.1, h'.2.2.1, Prod.ext rfl h'.2.2.2⟩
 
 /-- The steps of a block of well-formed blocks that lies in the segment `seg`: the block

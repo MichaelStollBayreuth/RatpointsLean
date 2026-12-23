@@ -493,7 +493,7 @@ theorem sieveInitProduct_spec (e : SieveEntry) (b : Nat) (store : RowStore) :
     | vc_leaf sieveInitProduct_pre_and _ _
     | exact productCopies_init ‹_› ‹_›
     | vc_leaf sieveInitProduct_post _ _ _
-    | exact productCopies_storeBitArray ‹_› ‹_› ‹_›
+    | exact productCopies_storeBitArray ‹_› ‹_› ‹_› _ ‹_›
 
 /-! ### The rows of the entries of a run -/
 
@@ -519,6 +519,7 @@ theorem SieveEntry.initRow_spec (e : SieveEntry) (b : Nat) (store : RowStore) :
     ⦃ InitRowPre e b store ⦄ e.initRow b store
     ⦃ fun r ↦ r.1 = closedRow e.admits e.p b ∧ ∃ s, store.Grows s (FactorRow e) ∧
         r.2 = s.publish e.ref b (closedRow e.admits e.p b) ⦄ := ⟨fun pre ↦ by
+  refine (Std.WP.Id.wp_apply_eq ..).mpr ?_
   rcases pre with ⟨hinit, hpre⟩ | ⟨f, hfs, hinit, href, hp, hbd, hbs⟩
   · have h := Std.WP.Id.of_run_eq_wp rfl _ ((sieveInitProduct_spec e b store).le_wp hpre)
     simp only [SieveEntry.initRow, hinit, ↓reduceIte]
@@ -540,6 +541,7 @@ theorem SieveEntry.fetchRow_spec (e : SieveEntry) (b : Nat) (store : RowStore) :
         (store.row? e.ref b = none → InitRowPre e b store) ⦄ e.fetchRow b store
     ⦃ fun r ↦ r.1 = closedRow e.admits e.p b ∧ (r.2 = store ∨ ∃ s, store.Grows s (FactorRow e) ∧
         r.2 = s.publish e.ref b (closedRow e.admits e.p b)) ⦄ := ⟨fun pre ↦ by
+  refine (Std.WP.Id.wp_apply_eq ..).mpr ?_
   change _ ∧ _
   rw [SieveEntry.fetchRow]
   cases hr : store.row? e.ref b with
@@ -1116,6 +1118,7 @@ theorem buildRows_setRows_map_spec (R : EntryRef → Nat → Array UInt64) (L : 
     ⦃ fun r ↦ r.1 = es.mapIdx (fun n e ↦
           ⟨e.p, offsets[cl.offset.getD 0 + n]!, closedRow e.admits e.p (g e), 0, e.p⟩) ∧
         StoreHolds R L r.2 ⦄ := ⟨fun ⟨hs, hsub, hfit, hg⟩ ↦ by
+  refine (Std.WP.Id.wp_apply_eq ..).mpr ?_
   have h := Std.WP.Id.of_run_eq_wp rfl _ ((buildRows_spec R L _ es (es.map g) _ store).le_wp
     (buildRowsPre_setRows cl offsets hs hsub hfit (List.length_map _) fun n hn ↦ by
       rw [getElem!_pos _ n (by simpa using hn), List.getElem_map]

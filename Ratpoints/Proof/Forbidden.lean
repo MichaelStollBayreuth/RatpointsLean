@@ -391,7 +391,7 @@ theorem forbiddenAt_spec (us : Array (Option (ℕ × ℕ))) (sq : Array Bool) (m
     ⦃ True ⦄ forbiddenAt us sq m ⦃ fun r ↦ r = true → ExcludesByTerm us sq m ⦄ := by
   vcgen [forbiddenAt] invariants
   · fun pref _ s ↦ ForbiddenAtInvariant us m pref.length s.1 s.2.1 s.2.2
-  all_goals dsimp only at *
+  all_goals try dsimp only at *
   all_goals first
     | exact forbiddenAtInvariant_zero us m
     | exact ForbiddenAtInvariant.exists_of_eq_true ‹_› ‹_›
@@ -577,11 +577,11 @@ private theorem testBit_eq_or {x y : Bool} (hx : x = y) (hy : ¬x = true) (mask 
 -- The unit parts and the test of a valuation, as values for the contract of the mask.
 private theorem unitParts_value (c : List ℤ) (d p : ℕ) (cm : Array ℕ) :
     ⦃ True ⦄ unitParts c d p cm ⦃ fun r ↦ r = Id.run (unitParts c d p cm) ⦄ :=
-  ⟨fun _ ↦ rfl⟩
+  ⟨fun _ ↦ (Std.WP.Id.wp_apply_eq ..).mpr rfl⟩
 
 private theorem forbiddenAt_value (us : Array (Option (ℕ × ℕ))) (sq : Array Bool) (m : ℕ) :
     ⦃ True ⦄ forbiddenAt us sq m ⦃ fun r ↦ r = Id.run (forbiddenAt us sq m) ⦄ :=
-  ⟨fun _ ↦ rfl⟩
+  ⟨fun _ ↦ (Std.WP.Id.wp_apply_eq ..).mpr rfl⟩
 
 attribute [local irreducible] ValuationsInvariant in
 /-- The contract of `Ratpoints.Sieve.forbiddenValuations`: bit `m` of the mask is set exactly for
@@ -598,16 +598,15 @@ theorem forbiddenValuations_spec (c : List ℤ) (d p bHigh : ℕ) (cm : Array �
   · .ofMeasure fun s : ℕ × ℕ × ℕ ↦ bHigh + 1 - s.2.2
   all_goals try vc_simp
   all_goals try obtain ⟨rfl, _⟩ := ‹_ = _ ∧ ValuationsInvariant _ _ _ false _›
-  all_goals subst ‹_ = Id.run (unitParts _ _ _ _)›
   all_goals first
     | exact valuationsInvariant_zero_one _ _ _
     | exact ‹ValuationsInvariant _ _ _ true _›.testBit _
     | exact ValuationsInvariant.exit_of_div_lt (by lia) ‹_› ‹_› ‹_›
-        (testBit_or_one_shiftLeft ‹_› ‹_› _ _)
-    | exact ValuationsInvariant.exit_of_div_lt (by lia) ‹_› ‹_› ‹_› (testBit_eq_or ‹_› ‹_› _ _)
-    | exact ValuationsInvariant.sub_lt_and_add_one ‹_› ‹_› ‹_› ‹_›
-        (testBit_or_one_shiftLeft ‹_› ‹_› _ _)
-    | exact ValuationsInvariant.sub_lt_and_add_one ‹_› ‹_› ‹_› ‹_› (testBit_eq_or ‹_› ‹_› _ _)
+        (testBit_or_one_shiftLeft rfl ‹_› _ _)
+    | exact ValuationsInvariant.exit_of_div_lt (by lia) ‹_› ‹_› ‹_› (testBit_eq_or rfl ‹_› _ _)
+    | vc_leaf ValuationsInvariant.sub_lt_and_add_one ‹_› ‹_› ‹_› ‹_›
+        (testBit_or_one_shiftLeft rfl ‹_› _ _)
+    | vc_leaf ValuationsInvariant.sub_lt_and_add_one ‹_› ‹_› ‹_› ‹_› (testBit_eq_or rfl ‹_› _ _)
     | exact ValuationsInvariant.exit (by lia) ‹_› ‹_›
 
 attribute [local irreducible] ValuationsInvariant in
@@ -627,8 +626,10 @@ theorem allValuations_spec (p bHigh : ℕ) :
     | exact (ValuationsInvariant.testBit ‹_› _).trans (Bool.and_true _)
     | exact ValuationsInvariant.exit_of_div_lt (by lia) ‹_› ‹_› ‹_›
         (testBit_or_one_shiftLeft rfl rfl _ _)
-    | exact ValuationsInvariant.sub_lt_and_add_one ‹_› ‹_› ‹_› ‹_›
-        (testBit_or_one_shiftLeft rfl rfl _ _)
+    | exact (ValuationsInvariant.sub_lt_and_add_one ‹_› ‹_› ‹_› ‹_›
+        (testBit_or_one_shiftLeft rfl rfl _ _)).1
+    | exact (ValuationsInvariant.sub_lt_and_add_one ‹_› ‹_› ‹_› ‹_›
+        (testBit_or_one_shiftLeft rfl rfl _ _)).2
     | exact ValuationsInvariant.exit (by lia) ‹_› ‹_›
 
 /-- `Ratpoints.Sieve.forbiddenValuations_spec` as a plain statement. -/
@@ -888,15 +889,14 @@ theorem forbidden_spec (c : List ℤ) (d examined maxForbidden bHigh : ℕ) (ba 
         ∀ e ∈ r.2, IsForbiddenVal c d bHigh e ⦄ := by
   vcgen [forbidden] invariants
   · fun _ _ ba ↦ ∀ e ∈ ba, IsForbiddenEntry c d bHigh e
-  all_goals try dsimp only at *
   all_goals have h :=
-    ‹(∀ e ∈ ba, IsForbiddenEntry c d bHigh e) ∧ ∀ e ∈ val, IsForbiddenVal c d bHigh e›
+    ‹(∀ e ∈ _, IsForbiddenEntry c d bHigh e) ∧ ∀ e ∈ val, IsForbiddenVal c d bHigh e›
   all_goals first
     | exact h.1 _ ‹_›
-    | vc_leaf forall_isForbiddenEntry_and_forall_isForbiddenVal h.2 _
+    | exact ‹∀ e ∈ _, IsForbiddenEntry c d bHigh e› _ ‹_›
+    | vc_leaf forall_isForbiddenEntry_and_forall_isForbiddenVal h.2 ‹_›
     | vc_leaf forall_isForbiddenEntry_and_forall_isForbiddenVal h.2 h.1
-    | exact forall_isForbiddenEntry_push ‹_› ‹_› ‹_›
-    | assumption
+    | exact forall_isForbiddenEntry_push ‹_› ‹_› ‹_› _ ‹_›
 
 /-! ### The `long`s of the C code -/
 

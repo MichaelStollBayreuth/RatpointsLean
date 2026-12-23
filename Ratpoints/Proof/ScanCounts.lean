@@ -168,7 +168,7 @@ theorem walkWord_counters_spec (w : Thunk (List Int)) (d b : Nat) (fl : CheckFla
     | exact walkCountsInvariant_zero _ _ _ _ _ _
     | exact bne_iff_ne.mp ‹_›
     | exact WalkCountsInvariant.exit ‹_› ‹_›
-    | exact WalkCountsInvariant.and_sub_one ‹_› ‹_› ‹_›
+    | vc_leaf WalkCountsInvariant.and_sub_one ‹_› ‹_› ‹_›
     | exact WalkCountsInvariant.eq_of_exit ‹_›
     | assumption
     | (simp_all; done)
@@ -577,8 +577,9 @@ private theorem scanPiece_counters_spec_getLsbD (w : Thunk (List Int)) (d b : Na
     | exact ScanPieceSentinelInvariant.append_set! ‹_› ‹_›
     | exact ScanPieceCounts.eq ‹_› ‹_›
     | exact StageFits.mono ‹StageFits _ _ _ _ _› (by lia) (by lia)
-    | exact ScanPieceCounts.add_one_of_siftBitArray ‹_› ‹_› ‹_› ‹_› ‹_›
-    | exact ScanPieceCounts.add_one_of_isZeroAt ‹_› ‹_› ‹_›
+    | exact StageFits.mono ‹_ ∧ _›.2 (by lia) (by lia)
+    | vc_leaf ScanPieceCounts.add_one_of_siftBitArray ‹_› ‹_› ‹_› ‹_› ‹_›
+    | vc_leaf ScanPieceCounts.add_one_of_isZeroAt ‹_› ‹_› ‹_›
     | grind [scanPieceSentinelInvariant_zero, scanPieceCounts_zero, → ScanPieceCounts.le]
 
 /-- The loop over the zero bit arrays ends at the sentinel at latest, so that both loops of the scan
@@ -600,9 +601,11 @@ theorem scanPiece_counters_spec (w : Thunk (List Int)) (d b : Nat) (fl : CheckFl
         { arrays := ((List.range n).countP fun p ↦ !isZeroAt surv p).toUInt64 } +
         testedCounts b checks ((((List.range (n * rbaLength)).map fun k : Nat ↦
           rbaLength * w0 + k).filter keep).map cl.numerator) ⦄ :=
-  ⟨fun pre keep hkeep hq ↦ by
-    rw [(scanPiece_counters_spec_getLsbD process w d b fl specs mgs small checks cl w0 n surv r
-      cnt).le_wp pre hq, bitNumbers_eq_filter hkeep, rbaLength_eq, Nat.mul_left_comm]⟩
+  ⟨fun pre ↦ (Std.WP.Id.wp_apply_eq ..).mpr fun keep hkeep hq ↦ by
+    rw [(Std.WP.Id.wp_apply_eq ..).mp
+      ((scanPiece_counters_spec_getLsbD process w d b fl specs mgs small checks cl w0 n surv r
+        cnt).le_wp pre) hq,
+      bitNumbers_eq_filter hkeep, rbaLength_eq, Nat.mul_left_comm]⟩
 
 /-- A bit array of the words `v`, among the first `n`, whose bits are a test `keep` of the bits
 `rbaLength w0 + 64 y + t` of the set bits `t < 64` of the words `y`, for the number `rbaLength` of

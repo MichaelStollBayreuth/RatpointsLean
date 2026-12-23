@@ -60,27 +60,32 @@ macro_rules
 open Lean Meta in
 /-- The components of the proof `e` of a conjunction, recursively, also under universal statements
 and implications: `And.left e` and `And.right e` split further while their types are conjunctions,
-and for `e : ∀ x, A x ∧ B x` the components are those of `fun x ↦ (e x).1` and `fun x ↦ (e x).2`. -/
-private partial def andLeaves (e : Expr) : MetaM (List Expr) := do
+each followed by itself when it splits, and for `e : ∀ x, A x ∧ B x` the components are those of
+`fun x ↦ (e x).1` and `fun x ↦ (e x).2`; the leaves come before the conjunctions that contain
+them. -/
+private partial def andComponents (e : Expr) : MetaM (List Expr) := do
   withReducible <| forallTelescopeReducing (← instantiateMVars (← inferType e)) fun xs ty ↦ do
     unless (← whnfR ty).isAppOfArity ``And 2 do return [e]
     let ex := mkAppN e xs
-    let ls := (← andLeaves (← mkAppM ``And.left #[ex])) ++
-      (← andLeaves (← mkAppM ``And.right #[ex]))
-    ls.mapM (mkLambdaFVars xs)
+    let part (c : Expr) : MetaM (List Expr) := do
+      let cs ← andComponents c
+      return if cs.length > 1 then cs ++ [c] else cs
+    let cs := (← part (← mkAppM ``And.left #[ex])) ++ (← part (← mkAppM ``And.right #[ex]))
+    cs.mapM (mkLambdaFVars xs)
 
 /-- `vc_leaf t` closes a verification condition of `vcgen` that is a leaf of the proposition that
 the term `t` proves. `vcgen` splits a postcondition, and a precondition that it passes on to a
 call, at its conjunctions and introduces the variables and the premises of its universal
 statements, one verification condition per leaf, so that a lemma in the shape of the whole
 condition matches none of them. The tactic tries the components of `t` (`And.left` and
-`And.right`, recursively, also under universal statements and implications) in turn: it applies the
-component to the goal, which fixes the arguments that the goal determines, then elaborates the
-instances and the tactic blocks of `t`, and closes the premises of the component and the
-propositional holes `_` of `t` together by `solve_by_elim*` from the hypotheses, which backtracks
-over their choice (with a depth of six steps beyond one per goal, at the transparency of the
-context, as `assumption` does), or, if that fails, closes the holes first; last it tries `t`
-itself, for a condition that `vcgen` does not split. It fails if no component closes the goal.
+`And.right`, recursively, also under universal statements and implications, the leaves first and
+then the conjunctions among them, for a condition that `vcgen` leaves as a conjunction) in turn: it
+applies the component to the goal, which fixes the arguments that the goal determines, then
+elaborates the instances and the tactic blocks of `t`, and closes the premises of the component
+and the propositional holes `_` of `t` together by `solve_by_elim*` from the hypotheses, which
+backtracks over their choice (with a depth of six steps beyond one per goal, at the transparency
+of the context, as `assumption` does), or, if that fails, closes the holes first; last it tries
+`t` itself, for a condition that `vcgen` does not split. It fails if no component closes the goal.
 `vc_leaf t using l₁, …` passes the further lemmas `l₁, …` to `solve_by_elim*`.
 
 Under reducible transparency the tactic first compares the constant at the head of the conclusion of
@@ -121,7 +126,7 @@ elab_rules : tactic
     let leaves (holesFirst : Bool) : TacticM (List Expr × List MVarId) := do
       let (e, holes) ← elab_
       if holesFirst then close holes
-      let cs ← andLeaves e
+      let cs ← andComponents e
       return (if cs.length > 1 then cs ++ [e] else cs, holes)
     -- the constant at the head of the conclusion of a proposition, at reducible transparency
     let head (ty : Expr) : MetaM (Option Name) := do
@@ -135,7 +140,7 @@ elab_rules : tactic
     let heads ← if g.isNone then pure none else
       (do
         let (e, _) ← elab_
-        let cs ← andLeaves e
+        let cs ← andComponents e
         let hs ← cs.mapM fun c ↦ do head (← inferType c)
         let he ← head (← inferType e)
         return some (if cs.length > 1 then hs ++ [he] else hs)) <|> pure none
@@ -193,6 +198,10 @@ example {P : Prop} {Q : Nat → Prop} (l : P ∧ ∀ n, Q n) : Q 2 := by
 example {P Q R : Prop} (l : P → Q ∧ R) (h : P ∧ True) : Q := by
   fail_if_success vc_leaf l _
   vc_leaf l _ using And.left
+
+-- a conjunction among the components, for a condition that is split only in part
+example {P Q R : Prop} (l : P → Q ∧ (R ∧ P)) (hp : P) : R ∧ P := by
+  vc_leaf l _
 
 -- the whole term, for a condition that is not split
 example {P Q : Prop} (l : P → P ∧ Q) (hp : P) : P ∧ Q := by

@@ -242,7 +242,7 @@ theorem modinv_spec (x m : ℕ) :
   all_goals first
     | exact modinvInvariant_zero (by lia)
     | vc_leaf ModinvInvariant.post _ hm hx
-    | exact ModinvInvariant.sub_lt_and_sub_mul ‹_› ‹_›
+    | vc_leaf ModinvInvariant.sub_lt_and_sub_mul ‹_› ‹_›
     | exact ModinvInvariant.exit ‹_› ‹_›
 
 /-! ### The tables of a prime power -/
@@ -385,6 +385,15 @@ theorem unitInverses_spec (p e : ℕ) :
     | exact UnitInversesInvariant.push ‹_› ‹_› ‹_›
     | exact Nat.one_lt_pow (by lia) hp.one_lt
     | exact hp.coprime_pow_of_not_dvd fun h ↦ ‹¬_ % p = 0› (Nat.mod_eq_zero_of_dvd h)
+
+open Std.WP Lean.Order in
+/-- `Ratpoints.Sieve.unitInverses_spec` for a modulus given as a value, the form in which `vcgen`
+meets it in `Ratpoints.Sieve.examinePower_spec` (the prime power a `let` of the program). -/
+@[spec]
+private theorem unitInverses_spec_of_eq (p e m : ℕ) :
+    ⦃ m = p ^ e ∧ p.Prime ∧ 1 ≤ e ⦄ unitInverses p m
+    ⦃ fun inv ↦ ∀ x, inv[x]! < p ^ e ∧ (x < p ^ e → x % p ≠ 0 → x * inv[x]! % p ^ e = 1) ⦄ :=
+  ⟨fun ⟨hm, h⟩ ↦ hm ▸ (unitInverses_spec p e).le_wp h⟩
 
 -- The coefficients of `examinePower`, with `c_D = 0` for odd `d`, reversed: Horner's rule gives the
 -- value `∑ cₖ x ^ (D - k)` of the reversed polynomial modulo `m`.
@@ -565,11 +574,13 @@ theorem examinePower_post {c : List ℤ} {d p m : ℕ} {fsq gsq : Array UInt64} 
 private theorem powerDensity_value (p e m np : ℕ) (gsq : Array UInt64) (pinf : Bool) :
     ⦃ True ⦄ powerDensity p e m np gsq pinf
     ⦃ fun r ↦ r = Id.run (powerDensity p e m np gsq pinf) ⦄ :=
-  ⟨fun _ ↦ rfl⟩
+  ⟨fun _ ↦ (Std.WP.Id.wp_apply_eq ..).mpr rfl⟩
 
--- The alternative of `Ratpoints.Sieve.FsqInvariant.push_of_not` matches at reducible transparency:
--- on a goal of `gsq` it would otherwise unify its hypothesis on the bit of `fsq` with that on the
--- bit of `gsq`, unfolding Horner's rule into a timeout.
+-- The alternative of `Ratpoints.Sieve.FsqInvariant.push_of_not` matches its conclusion at reducible
+-- transparency: on a goal of `gsq` it would otherwise unify its hypothesis on the bit of `fsq` with
+-- that on the bit of `gsq`, unfolding Horner's rule into a timeout. That hypothesis is found at the
+-- default transparency, which reduces the `if` of `useCLong` in the program's `let` of the
+-- coefficients.
 attribute [local irreducible] FsqInvariant GsqInvariant in
 /-- The contract of `Ratpoints.Sieve.examinePower` for a prime `p`, `e ≥ 1` and `p ^ e` within the
 words of its bit arrays: the inverses of the prime power `p ^ e` are below `p ^ e`, and that of a
@@ -598,12 +609,11 @@ theorem examinePower_spec (c : List ℤ) (d p e : ℕ) (u pinf : Bool) :
     | exact gsqInvariant_zero c d p _ ‹_›
     | exact set!_eq_replicate _ ‹_›
     | exact FsqInvariant.push_setBitAt ‹_› ‹_› ‹_› ‹_› ‹_›
-    | with_reducible exact FsqInvariant.push_of_not ‹_› ‹_› ‹_› ‹_›
-    | exact GsqInvariant.push_setBitAt ‹_› ‹_› ‹_› ‹_› ‹_›
-    | exact GsqInvariant.push_of_not ‹_› ‹_› ‹_› ‹_› ‹_›
+    | (with_reducible refine FsqInvariant.push_of_not ‹_› ‹_› ‹_› ?_); exact ‹_›
+    | vc_leaf GsqInvariant.push_setBitAt ‹_› ‹_› ‹_› ‹_› ‹_›
+    | vc_leaf GsqInvariant.push_of_not ‹_› ‹_› ‹_› ‹_› ‹_›
     | exact GsqInvariant.exit ‹_› ‹_›
-    | exact (examinePower_post ‹_› ‹_› ‹_›).2.1 _ ‹_› ‹_›
-    | exact (examinePower_post ‹_› ‹_› ‹_›).2.2 _ ‹_› ‹_› ‹_›
+    | vc_leaf examinePower_post ‹_› ‹_› ‹_›
     | grind
 
 theorem getElem!_inv_run_examinePower_lt {c : List ℤ} {d p e : ℕ} (u pinf : Bool) (hp : p.Prime)

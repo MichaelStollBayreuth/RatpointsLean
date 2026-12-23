@@ -394,12 +394,22 @@ theorem packPattern_spec (w : UInt64) (k c : Nat) :
     | exact WalkWhileInvariant.doubleInvariant ‹k ≤ 6 ∧ ClassOf w c k›.1 ‹_›
     | exact getLsbD_of_doubleInvariant ‹k ≤ 6 ∧ ClassOf w c k›.1 ‹k ≤ 6 ∧ ClassOf w c k›.2
         ‹WalkWhileInvariant _ _ _ _› ‹DoubleInvariant _ _ _ _› _ ‹_ < 64›
-    | exact DoubleInvariant.or_shiftLeft ‹k ≤ 6 ∧ ClassOf w c k›.1 ‹_› ‹_›
+    | vc_leaf DoubleInvariant.or_shiftLeft ‹k ≤ 6 ∧ ClassOf w c k›.1 ‹_› ‹_›
     | exact DoubleInvariant.exit ‹_› ‹_›
     | exact bne_iff_ne.mp ‹_›
-    | exact WalkWhileInvariant.and_sub_one ‹_› ‹_› fun _ hcl hk ↦
-        hk.or_shiftLeft hcl (bne_iff_ne.mp ‹_›)
+    | vc_leaf WalkWhileInvariant.and_sub_one (s' := packed) ‹_› ‹_› fun _ hcl hk ↦
+        PackInvariant.or_shiftLeft hk hcl (bne_iff_ne.mp ‹_›)
     | exact WalkWhileInvariant.exit ‹_› ‹_›
+
+open Std.WP Lean.Order in
+/-- `Ratpoints.Sieve.packPattern_spec` for a residue `a₀` given as a value, the form in which
+`vcgen` meets it in `Ratpoints.Sieve.numClasses_spec` (the residue a `let` of the program). -/
+@[spec]
+private theorem packPattern_spec_of_eq (w : UInt64) (k a0 : Nat) :
+    ⦃ k ≤ 6 ∧ ∃ c, a0 = c % 2 ^ k ∧ ClassOf w c k ⦄ packPattern w k a0
+    ⦃ fun packed ↦ ∀ t < 64,
+        packed.toBitVec.getLsbD t = w.toBitVec.getLsbD ((a0 + 2 ^ k * t) % 64) ⦄ :=
+  ⟨fun ⟨hk, c, ha, hc⟩ ↦ ha ▸ (packPattern_spec w k c).le_wp ⟨hk, hc⟩⟩
 
 /-! ### The classes of the 64 words -/
 
@@ -524,7 +534,7 @@ theorem numClasses_spec (nb : Vector UInt64 64) :
         ∀ j, r.2.toBitVec.getLsbD j = (decide (j < 64) && nb[j]! != 0) ⦄ := by
   vcgen [numClasses] invariants
   · fun pref _ s ↦ NumClassesInvariant nb pref.length s
-  · by rename_i hw _; exact (fun {w : UInt64} (_ : (w != 0) = true) ↦ StrideInvariant w a) hw
+  · StrideInvariant w w.toBitVec.ctz.toNat
   · Variant.ofMeasure fun k : Nat ↦ numStrides - k
   all_goals try vc_simp
   all_goals try subst_vars
@@ -537,7 +547,9 @@ theorem numClasses_spec (nb : Vector UInt64 64) :
     | vc_leaf StrideInvariant.le_six_and_classOf _
     | exact NumClassesInvariant.set_or ‹_› ‹_› _ ‹_› (StrideInvariant.packs ‹_› ‹_›) rfl
     | exact ‹_ ∧ _›.2
-    | exact ⟨by lia, strideInvariant_add_one ‹_› ‹_› ‹_›⟩
+    | exact ⟨_, rfl, ‹StrideInvariant _ _ true _›.le_six_and_classOf.2⟩
+    | exact Nat.lt_of_lt_of_eq (Nat.sub_succ_lt_self _ _ ‹_›) ‹_ ∧ _›.1
+    | exact strideInvariant_add_one ‹_› ‹_› ‹_›
     | exact NumClassesInvariant.set_zero ‹_› ‹_› _ ‹_›
 
 /-- Each class that `Ratpoints.Sieve.numClasses` makes packs its word of the 2-adic information

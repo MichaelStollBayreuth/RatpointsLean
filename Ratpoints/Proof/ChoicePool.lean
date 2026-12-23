@@ -53,7 +53,7 @@ open Sieve
 private theorem phase1Wants_true (pool : Array ModulusCandidate) (n pnp taken : Nat)
     (bpw rate target : Float) (extra : Nat) :
     ⦃ True ⦄ phase1Wants pool n pnp taken bpw rate target extra ⦃ fun _ ↦ True ⦄ :=
-  ⟨fun _ ↦ trivial⟩
+  ⟨fun _ ↦ (Std.WP.Id.wp_apply_eq ..).mpr trivial⟩
 
 /-- The invariant of the loop of `Ratpoints.dropUsed`. -/
 def DropUsedInvariant (Q : ModulusCandidate → Prop) (start : Nat) :

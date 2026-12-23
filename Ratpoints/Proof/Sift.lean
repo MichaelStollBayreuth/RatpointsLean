@@ -227,7 +227,7 @@ private theorem buildRows_value (missing : Bool) (es : List SieveEntry) (bp : Li
     (specs : List SieveSpec) (store : RowStore) :
     ⦃ True ⦄ buildRows missing es bp specs store
     ⦃ fun r ↦ r = Id.run (buildRows missing es bp specs store) ⦄ :=
-  ⟨fun _ ↦ rfl⟩
+  ⟨fun _ ↦ (Std.WP.Id.wp_apply_eq ..).mpr rfl⟩
 
 /-- The sieve specs of the denominator `b` that `Ratpoints.Sieve.setRows` makes and
 `Ratpoints.Sieve.buildRows` completes, for the residues `b dinv[k] mod p` of the entries, the class
@@ -585,23 +585,23 @@ theorem eq_deliver_getElem? (ha : IsSiftArgs es es3 w cl offsets pos iv b H rs)
 end IsSiftArgs
 
 open Std.WP Lean.Order in
--- The contract of `Ratpoints.Sieve.sift` for the class word `w`, the position `pos` of the row
+-- The contract of `Ratpoints.Sieve.sift` for the class word `w0`, the position `pos` of the row
 -- offsets of the class and the ranges `rs` of the numerators of the search intervals, range by
 -- range.
 private theorem sift_spec_ranges (c : List Int) (d H A b : Nat) (fl : CheckFlags) (sp1 : Nat)
-    {es es3 : List SieveEntry} {w : UInt64} {cl : NumClass} {pos : Nat} (offsets : Array Nat)
+    {es es3 : List SieveEntry} {w0 : UInt64} {cl : NumClass} {pos : Nat} (offsets : Array Nat)
     {iv : Array IntervalBounds} {rs : List (Int × Int)} (store : RowStore) (r : Delivery σ)
-    (cnt : Counters) (hA : 1 ≤ A) (ha : IsSiftArgs es es3 w cl offsets pos iv b H rs)
+    (cnt : Counters) (hA : 1 ≤ A) (ha : IsSiftArgs es es3 w0 cl offsets pos iv b H rs)
     (hs : store.Fits es) (ht : fl.HasSoundTest c d) :
     ⦃ r.quit = false ⦄
     sift process c d H A b fl sp1 es (es.map (magic ·.p)) (es.map fun e ↦ b * e.dinv[cl.k]! % e.p)
       cl offsets es3 (es3.map (magic ·.p)) iv store r cnt
     ⦃ fun r' ↦ r'.1 = r.deliver process (rs.flatMap fun rg ↦
         ((numerators H).filter fun a ↦ decide (rg.1 ≤ a ∧ a ≤ rg.2) &&
-          (classBit w a && survives (es ++ es3) b a)).flatMap
+          (classBit w0 a && survives (es ++ es3) b a)).flatMap
             (checkNumWith (scaledCoeffs c d b) (if d % 2 = 1 then b else 1) b fl)) ⦄ := by
   vcgen [sift, buildRows_value] invariants
-  · SiftIntervalsLoopInvariant process c d H b fl es es3 w cl offsets pos rs r
+  · SiftIntervalsLoopInvariant process c d H b fl es es3 w0 cl offsets pos rs r
   all_goals (subst_vars; simp only [SiftIntervalsLoopInvariant, meet_prop_eq_and, join_prop_eq_or,
     iSup_prop_eq_exists, CompleteLattice.ofProp_prop_eq, reduceCtorEq, false_and, or_false,
     false_or, true_and, and_false, Option.some.injEq, exists_eq_left', exists_false, and_true] at *)
@@ -628,7 +628,7 @@ private theorem siftBits_value (w : Thunk (List Int)) (d b A : Nat) (fl : CheckF
     (low high : Int) (r : Delivery σ) (cnt : Counters) :
     ⦃ True ⦄ siftBits process w d b A fl sp1 specs mgs checks cl low high r cnt
     ⦃ fun r' ↦ r' = Id.run (siftBits process w d b A fl sp1 specs mgs checks cl low high r cnt) ⦄ :=
-  ⟨fun _ ↦ rfl⟩
+  ⟨fun _ ↦ (Std.WP.Id.wp_apply_eq ..).mpr rfl⟩
 
 open Std.WP Lean.Order in
 -- The sieve of one denominator with the first `k` entries of `L` as those of its first two stages
@@ -653,6 +653,7 @@ private theorem sift_storeHolds (c : List Int) (d H A b : Nat) (fl : CheckFlags)
     and_false, Option.some.injEq, exists_eq_left', exists_false, and_true] at *
   all_goals first
     | exact ‹_›
+    | exact ‹StoreHolds _ _ _›
     | exact ‹_ ∧ _›.2
     | exact StoreHolds.buildRows_setRows_take ‹_ ∧ _›.2 hfit
         (fun _ he ↦ Nat.mod_lt _ (pos_of_rowsFit_of_mem hfit (List.mem_of_mem_take he))) ‹_›
@@ -669,8 +670,9 @@ theorem RowStore.Fits.fits_run_sift (c : List Int) (d H A : Nat) {b : Nat} (fl :
       cnt)).2.1.Fits L := by
   obtain ⟨R, hR, hfit⟩ := hs
   subst hbp
-  exact ⟨R, (sift_storeHolds process c d H A b fl sp1 k mgs cl offsets es3 mgs3 iv store r cnt
-    hfit).le_wp hR, hfit⟩
+  have h := (Std.WP.Id.wp_apply_eq ..).mp ((sift_storeHolds process c d H A b fl sp1 k mgs cl
+    offsets es3 mgs3 iv store r cnt hfit).le_wp hR)
+  exact ⟨R, h, hfit⟩
 
 /-! ### The counters of one denominator -/
 
@@ -949,14 +951,15 @@ theorem sift_spec (c : List Int) (d H A b : Nat) (fl : CheckFlags) (sp1 : Nat)
         ∀ pos : Nat, cl.offset = some pos →
           (∀ n (h : n < es.length), es[n].PackedFor cl offsets[pos + n]!) → r'.1.quit = false →
           r'.2.2 = cnt + siftCounts b H sp1 es es3 mgs3 cl iv ⦄ :=
-  ⟨fun ⟨hr, hA, hb, hb63, hH, hes, hmg3, hmg, hbp, hinv, hs, ht⟩ ↦ by
+  ⟨fun ⟨hr, hA, hb, hb63, hH, hes, hmg3, hmg, hbp, hinv, hs, ht⟩ ↦
+    (Std.WP.Id.wp_apply_eq ..).mpr <| by
     subst hmg hbp
-    refine ⟨fun w pos rs hcl hpos hoff hiv ↦ ?_, fun pos hpos hoff ↦
-      (sift_counters_spec_pos process c d H A b fl sp1 offsets iv store r cnt hA hpos hinv hoff
-        hs).le_wp hr⟩
+    refine ⟨fun w pos rs hcl hpos hoff hiv ↦ ?_, fun pos hpos hoff ↦ (Std.WP.Id.wp_apply_eq ..).mp
+      ((sift_counters_spec_pos process c d H A b fl sp1 offsets iv store r cnt hA hpos hinv hoff
+        hs).le_wp hr)⟩
     subst hmg3
-    rw [(sift_spec_ranges process c d H A b fl sp1 offsets store r cnt hA
-      ⟨hb, hb63, hH, hes, hcl, hpos, hinv, hoff, hiv⟩ hs ht).le_wp hr,
+    rw [(Std.WP.Id.wp_apply_eq ..).mp ((sift_spec_ranges process c d H A b fl sp1 offsets store r
+      cnt hA ⟨hb, hb63, hH, hes, hcl, hpos, hinv, hoff, hiv⟩ hs ht).le_wp hr),
       flatMap_flatMap_filter_eq_flatMap_filter_inRanges
         (pairwise_lt_numerators H) hiv.pairwise]
     simp only [Bool.and_assoc]⟩
@@ -987,12 +990,14 @@ theorem run_sift_eq_deliver_checkDen (c : List Int) (d H b : Nat) {fl : CheckFla
         (Id.run (sieveDen H b (es ++ es3))))).toList.filter fun q ↦
           inRanges rs q.1 && classBit w q.1).map
             (if fl.reversed then swapPoint else id)).filter fun p ↦ !fl.noY || 0 ≤ p.2.1) :=
-  (((sift_spec process c d H A b fl sp1 es _ _ cl offsets es3 _ iv store r cnt).le_wp
-    ⟨hr, hA, hb, hb63, hH, hes, rfl, rfl, rfl, hinv, hs, ht⟩).1 w pos rs hcl hpos hoff hiv).trans <|
+  (((Std.WP.Id.wp_apply_eq ..).mp
+    ((sift_spec process c d H A b fl sp1 es _ _ cl offsets es3 _ iv store r cnt).le_wp
+      ⟨hr, hA, hb, hb63, hH, hes, rfl, rfl, rfl, hinv, hs, ht⟩)).1 w pos rs hcl hpos hoff
+        hiv).trans <|
     by
     rw [flatMap_checkNumWith_of_noCheck_eq_false hc, ← List.filter_filter, pointsOfDen_filter,
-      ← (checkDen_spec c d H b _).le_wp trivial _ ((sieveDen_spec H b (es ++ es3)).le_wp trivial)]
-    rfl
+      ← (Std.WP.Id.wp_apply_eq ..).mp ((checkDen_spec c d H b _).le_wp trivial) _
+        ((Std.WP.Id.wp_apply_eq ..).mp ((sieveDen_spec H b (es ++ es3)).le_wp trivial))]
 
 end Sieve
 

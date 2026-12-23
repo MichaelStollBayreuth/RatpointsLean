@@ -144,7 +144,9 @@ theorem checkDen_spec (c : List Int) (d H b : Nat) (surv : Vector Bool (2 * H + 
     ⦃ True ⦄ checkDen c d H b surv
     ⦃ fun out ↦ ∀ keep : Int → Bool, (∀ i (hi : i < 2 * H + 1), surv[i] = keep ((i : Int) - H)) →
         out.toList = pointsOfDen c d b ((numerators H).filter keep) ⦄ :=
-  ⟨fun _ keep hkeep ↦ (checkDen_spec_of_eq c d H b surv keep).le_wp hkeep⟩
+  ⟨fun _ ↦ (Std.WP.Id.wp_apply_eq ..).mpr fun keep hkeep ↦
+    (Std.WP.Id.wp_apply_eq (checkDen c d H b surv) ..).mp
+      ((checkDen_spec_of_eq c d H b surv keep).le_wp hkeep)⟩
 
 end Sieve
 
