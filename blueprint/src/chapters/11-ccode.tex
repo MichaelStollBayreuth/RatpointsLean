@@ -181,8 +181,8 @@ rest is \lname{Ratpoints.findPointsWork}; parts of long functions and bodies of 
 of their own; arrays that the C code fills once per denominator under a flag are thunks; and the
 report under \verb|RATPOINTS_VERBOSE| goes through a print channel of the search. The program writes
 its output once, at the end, where \verb|main.c| prints after every point; it differs from \ratpoints{}
-on a closed pipe and on format words that are not UTF-8, where the runtime of Lean acts otherwise
-than that of C (Chapter~\ref{chap:output}).
+on a closed pipe, on a standard stream that is closed when it starts and on format words that are
+not UTF-8, where the runtime of Lean acts otherwise than that of C (Chapter~\ref{chap:output}).
 
 \emph{Inputs that \ratpoints{} never meets.} Where the C code would overflow or divide by zero on an
 input that it is never given, the model takes a defined value, and the contract excludes the input
@@ -212,7 +212,9 @@ the range of the height and in the search region, none repeated, and the points 
 same, in the same order, in both outputs. Exit statuses and messages are compared exactly, but for
 the banner and the usage; \verb|ratpoints-model| must write nothing to its standard error (a panic
 of the Lean runtime ends it) but the report of a failed write; and failed writes are compared too,
-on a full device and on a closed standard output. The runs that read the list of the coefficients
+on a full device; on a closed standard output, and for \verb|@-| on a closed standard input,
+\verb|ratpoints-model| is compared with the C program on the null device, which the Lean runtime
+puts in the place of a closed standard stream. The runs that read the list of the coefficients
 from a file find their files in a temporary directory; the run of \verb|test4.sh| on a list of
 $2$~MB, two coefficients of a million digits, is skipped, since the model reads a number in time
 quadratic in its digits and takes minutes where \ratpoints{} takes a fraction of a second, and

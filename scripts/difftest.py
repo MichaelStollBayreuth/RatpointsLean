@@ -24,9 +24,11 @@ and compares it with the recorded outputs and with the C program:
           stop at once (difftest_cases.STOP_CASES); the usage; and failed writes: a standard output
           whose reader is gone, which ends the C program by SIGPIPE, where ratpoints-model (the Lean
           runtime ignores SIGPIPE) is to exit quietly with the status 141 that the shell reports for
-          that, and a full device and a closed standard output, on which both programs report
-          the failed write on their standard error and exit with status 13 when they write
-          anything, and exit as usual when they write nothing;
+          that, and a full device, on which both programs report the failed write on their
+          standard error and exit with status 13 when they write anything, and exit as usual
+          when they write nothing; on a closed standard output, which the Lean runtime (from
+          v4.37 on) replaces by the null device, ratpoints-model is compared with the C program
+          on the null device;
   fuzz    random command lines (scripts/difftest_cases.py) against the C program;
   params  the options that set the sieving parameters (-p -n -N -P -F -j), with values that
           give no moduli, all the primes of the default build, the cut points in several
@@ -123,7 +125,9 @@ of the denominators modulo 64 admits a numerator).
 
 The runs of test4.sh's w(), on a standard output that refuses every write (/dev/full or a closed
 one), are compared with their record, the standard error and the exit status of the C program: the
-report of the failed write with status 13, or nothing with status 0 when the run writes nothing.
+report of the failed write with status 13, or nothing with status 0 when the run writes nothing;
+on a closed one, which the Lean runtime (from v4.37 on) replaces by the null device, ratpoints-model
+is compared with the C program on the null device instead.
 Only on such a standard output may ratpoints-model write to its standard error.
 
 A run whose first argument is @name, which reads the list of the coefficients from the file name,
@@ -472,6 +476,15 @@ def with_stdin(prog, args, stdin, env=None):
     p = subprocess.run([str(Path(prog).resolve()), *args], stdin=stdin, capture_output=True,
                        timeout=TIMEOUT, env=env, preexec_fn=setup)
     return p.stdout.decode('latin-1'), p.returncode, p.stderr.decode('latin-1')
+
+
+def null_device(prog, args, env=None):
+    """The return code and the standard error of `prog` on the command line `args` when its
+    standard output is the null device, which the Lean runtime (from v4.37 on) puts in the place of
+    a standard stream that is closed when the program starts."""
+    p = subprocess.run([str(prog), *args], stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+                       timeout=TIMEOUT, env=env, preexec_fn=no_core)
+    return p.returncode, p.stderr.decode('latin-1')
 
 
 def closed_output(prog, args, env=None):
@@ -1170,8 +1183,13 @@ def suite_test4(cfg, tally, window=None):
                 tally.skip('no /dev/full')
                 continue
             lean = WRITE_FAILS[r.filt](cfg.lean, r.args, LEAN_ENV)
-            special(cfg, tally, f'{label} | {r.filt}', lean == (code, text),
-                    f'ratpoints-model gives {lean}, testbase4 records {(code, text)}')
+            if r.filt == '>&-':  # the Lean runtime puts the null device in its place
+                c = null_device(cfg.c, r.args)
+                special(cfg, tally, f'{label} | {r.filt}', lean == c,
+                        f'ratpoints-model gives {lean}, the C program on the null device {c}')
+            else:
+                special(cfg, tally, f'{label} | {r.filt}', lean == (code, text),
+                        f'ratpoints-model gives {lean}, testbase4 records {(code, text)}')
         elif r.filt is not None:
             if r.filt not in FILTERS:
                 tally.skip('output filtered')
@@ -1282,7 +1300,9 @@ def suite_errors(cfg, tally):
                 f'ratpoints-model gives {lean}, the C program {c}')
     # The same, and the usage, on a standard output that refuses every write: both programs
     # report the failure with status 13 when they write anything, in place of the status of an
-    # error too, and exit with 0 when they write nothing.
+    # error too, and exit with 0 when they write nothing. A closed standard output is the null
+    # device for ratpoints-model (the Lean runtime from v4.37 on puts it in its place): it is
+    # compared with the C program on the null device.
     for name, failing in (('a full device', full_device),
                           ('a closed standard output', closed_output)):
         if failing is full_device and not os.path.exists('/dev/full'):
@@ -1290,15 +1310,22 @@ def suite_errors(cfg, tally):
         for args, writes in ((['1 0 1', '10', '-q'], True), (['1 0 1', '300', '-q'], True),
                              (['1 2 x', '10'], True), ([], True), (['1 0 1', '10'], True),
                              (['-1 0 -1', '10', '-q'], False)):
-            lean, c = failing(cfg.lean, args, LEAN_ENV), failing(cfg.c, args)
-            special(cfg, tally, f'{name}: {args}',
-                    lean == c == ((13, WRITE_ERROR) if writes else (0, '')),
-                    f'ratpoints-model gives {lean}, the C program {c}')
-    # The list from a standard input that is closed (it cannot be read: error 12) or holds nothing
-    # (error 5).
-    for name, stdin, code in (('closed', None, 12), ('empty', subprocess.DEVNULL, 5)):
-        lean, c = (with_stdin(prog, ['@-', '10'], stdin, env)
-                   for prog, env in ((cfg.lean, LEAN_ENV), (cfg.c, None)))
+            lean = failing(cfg.lean, args, LEAN_ENV)
+            if failing is closed_output:
+                c = null_device(cfg.c, args)
+                special(cfg, tally, f'{name}: {args}', lean == c and c[1] == '',
+                        f'ratpoints-model gives {lean}, the C program on the null device {c}')
+            else:
+                c = failing(cfg.c, args)
+                special(cfg, tally, f'{name}: {args}',
+                        lean == c == ((13, WRITE_ERROR) if writes else (0, '')),
+                        f'ratpoints-model gives {lean}, the C program {c}')
+    # The list from a standard input that holds nothing (error 5) or is closed, which the C program
+    # cannot read (error 12) and which is the null device for ratpoints-model (the Lean runtime
+    # from v4.37 on puts it in its place): it is compared with the C program on the null device.
+    for name, stdin, code in (('closed', None, 5), ('empty', subprocess.DEVNULL, 5)):
+        lean = with_stdin(cfg.lean, ['@-', '10'], stdin, LEAN_ENV)
+        c = with_stdin(cfg.c, ['@-', '10'], subprocess.DEVNULL)
         special(cfg, tally, f'the list from a standard input that is {name}',
                 lean == c and c[1:] == (code, ''),
                 f'ratpoints-model gives {lean}, the C program {c}')

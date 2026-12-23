@@ -975,7 +975,9 @@ C: `main.c:766-768`, `main.c:771-778`, `main.c:787-792`
 Deviation: the functions of the Lean runtime that read a file or a stream to its end, for the loop
 of `fread` into a buffer that doubles; no error 10, since the model has no failure for lack of
 memory; the name of the file is the Lean string that the runtime decodes from the argument as
-UTF-8, where `main.c` passes its bytes to `fopen`. -/
+UTF-8, where `main.c` passes its bytes to `fopen`; a standard input that is closed when the program
+starts is the null device, which the Lean runtime (from v4.37 on) puts in its place, so that `@-`
+reads the empty list (error 5), where `main.c` cannot read it (error 12). -/
 def readCoefficientFile (path : String) : BaseIO (Option ByteArray) := do
   let read : IO ByteArray :=
     if path = "-" then do (← IO.getStdin).readBinToEnd else IO.FS.readBinFile path
@@ -985,12 +987,12 @@ def readCoefficientFile (path : String) : BaseIO (Option ByteArray) := do
 one (`Ratpoints.Cli.coefficientFile?`, `Ratpoints.Cli.readCoefficientFile`), prints the text of
 `Ratpoints.Cli.runWithFile` on the standard output, in one write once it is computed, flushes the
 standard output, and exits with the status of the run, unless the write or the flush fails (on a
-full device, say, or when the standard output is closed): then, as `ratpoints` does when it finds at
-its exit that a write to its standard output has failed (the function `exit_status` of `main.c`), it
-prints `Error writing to standard output.` between two blank lines on the standard error and exits
-with status 13, also when the run ended with the message and the status of a failure, which its
-reader has not seen then. A run that prints nothing writes nothing, so that nothing fails. One
-failed write is not reported: when the reader of the output is gone, the write fails with
+full device, say): then, as `ratpoints` does when it finds at its exit that a write to its standard
+output has failed (the function `exit_status` of `main.c`), it prints
+`Error writing to standard output.` between two blank lines on the standard error and exits with
+status 13, also when the run ended with the message and the status of a failure, which its reader
+has not seen then. A run that prints nothing writes nothing, so that nothing fails. One failed write
+is not reported: when the reader of the output is gone, the write fails with
 `IO.Error.resourceVanished`, since the Lean runtime ignores the signal `SIGPIPE` that ends
 `ratpoints` then, and the program exits quietly with the status 141 that the shell reports for
 `ratpoints`.
@@ -1001,7 +1003,10 @@ Deviation: one write of the whole text and its flush, where `main.c` tests at it
 write has failed since the program started; status 141 without a message when the reader of the
 output is gone, where the signal `SIGPIPE` ends `ratpoints` and, when a caller has set the signal to
 be ignored, `ratpoints` reports the failed write with status 13; a failure to write the message on
-the standard error is ignored, as `main.c` ignores the result of its `fprintf`. -/
+the standard error is ignored, as `main.c` ignores the result of its `fprintf`; a standard output
+that is closed when the program starts is the null device, which the Lean runtime (from v4.37 on)
+puts in its place, so that the write succeeds and the program exits with the status of the run,
+where `ratpoints` reports the failed write with status 13. -/
 def main (args : List String) : IO UInt32 := do
   let file ← match coefficientFile? args with
     | some path => readCoefficientFile path

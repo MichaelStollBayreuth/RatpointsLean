@@ -407,13 +407,17 @@ not squarefree, and~$9$ for search intervals that the library refuses (\verb|mai
 every code of the library but those of errors~8 and~10); by Theorem~\ref{thm:cliRun} no command line
 whose arguments are shorter than~$2^{56}$ characters leads to error~$9$. Error~$10$, for lack of
 memory, has no counterpart. Status~$13$ reports a failed write to the standard output, on a full
-device, say, or when the standard output is closed: the message
+device, say: the message
 \verb|Error writing to standard output.| goes to the standard error, and the status replaces that of
 the run, also after the message of an error, which was not seen either; a run that prints nothing
 writes nothing and exits as usual. When the reader of its output is gone, \verb|SIGPIPE| ends
 \ratpoints{} and the shell reports the status $141 = 128 + 13$; the Lean runtime ignores that
 signal, and \verb|ratpoints-model| exits quietly with the status~$141$ when its write fails for that
-reason.
+reason. A standard stream that is closed when the program starts is the null device for
+\verb|ratpoints-model|, since the Lean runtime (from v4.37 on) puts the null device in its place: on
+a closed standard output its write succeeds and it exits with the status of the run, where
+\ratpoints{} reports the failed write with status~$13$, and from a closed standard input \verb|@-|
+reads the empty list (error~$5$), where \ratpoints{} cannot read it (error~$12$).
 
 \begin{remark}[Deviations]\label{rem:outputDeviations}
   Besides the deviations stated above, the program keeps the data of \verb|main.c| as a value with
