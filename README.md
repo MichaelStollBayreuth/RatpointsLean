@@ -56,7 +56,7 @@ does), the search `Ratpoints.findPoints`
 The brute-force reference `Ratpoints.bruteForce` lists exactly the points, each once; the fast
 search `Ratpoints.FastMask.fastPoints` of `ratpoints-lean` lists, for every range of the
 denominators, exactly the points in it, each once. These thirteen statements are certified by
-Comparator: `lake comparator --paranoid` accepted them on 2026-12-23 (`comparator/README.md`). Also
+Comparator: `lake comparator --paranoid` accepted them on 2026-12-24 (`comparator/README.md`). Also
 proved, but not certified: what `ratpoints-model` prints
 (`Ratpoints.Cli.run_eq_of_findPointsWith_eq_ok`); that the Sturm step keeps every point, by Sturm's
 theorem, so that with the exact check on its depth does not change the output
