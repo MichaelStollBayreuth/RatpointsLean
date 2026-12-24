@@ -17,11 +17,11 @@ import Ratpoints.Proof.Setup
 
 `Ratpoints.FastMask.fastPoints` lists only points of the region
 (`Ratpoints.FastMask.isPoint_and_inRegion_of_mem_fastPoints`), each once
-(`Ratpoints.FastMask.nodup_fastPoints`), and, assuming Sturm's theorem, all of them
+(`Ratpoints.FastMask.nodup_fastPoints`), and, by Sturm's theorem, all of them
 (`Ratpoints.FastMask.mem_fastPoints_iff`). The module `Ratpoints.Proof.FastChunks` describes the
 loops of the search for a fixed `Ratpoints.FastMask.Context`; this file shows that the context that
-`Ratpoints.FastMask.search` builds is sound and that the parameters of
-`Ratpoints.FastMask.choose` are valid.
+`Ratpoints.FastMask.search` builds is sound and that the parameters of `Ratpoints.FastMask.choose`
+are valid.
 
 * The chunks of the residue of a denominator modulo the step are those of the classes that its row
   allows (`Ratpoints.FastMask.mem_getElem!_classSlots_iff`): the index `a + H` of every candidate
@@ -38,7 +38,7 @@ loops of the search for a fixed `Ratpoints.FastMask.Context`; this file shows th
   length are positive.
 * The search lists the points of its denominators in turn (`Ratpoints.FastMask.search_eq`): every
   point comes from the exact check (`Ratpoints.FastMask.exists_mem_pointsOfDen_of_mem_search`), the
-  points of every candidate of its denominators are listed, assuming Sturm's theorem
+  points of every candidate of its denominators are listed
   (`Ratpoints.FastMask.mem_search_of_mem_pointsOfDen`), and each once
   (`Ratpoints.FastMask.nodup_search`).
 * `Ratpoints.FastMask.sievePoints` adds the points at infinity and searches the denominators of
@@ -52,8 +52,7 @@ loops of the search for a fixed `Ratpoints.FastMask.Context`; this file shows th
 
 * `Ratpoints.FastMask.isPoint_and_inRegion_of_mem_fastPoints`: the list holds only points of the
   region.
-* `Ratpoints.FastMask.mem_fastPoints_iff`: assuming Sturm's theorem, it holds exactly the points of
-  the region.
+* `Ratpoints.FastMask.mem_fastPoints_iff`: it holds exactly the points of the region.
 * `Ratpoints.FastMask.nodup_fastPoints`: each of them once.
 -/
 
@@ -263,11 +262,10 @@ theorem exists_mem_pointsOfDen_of_mem_search {c : List ℤ} {d H G L : ℕ} (hG 
   exact ⟨b, (List.mem_filter.mp (List.mem_reverse.mp hb)).1, _,
     add_mul_add_le_of_mem_slotsOf hG (mem_getElem!_classSlots_iff.mp hsl).2.2.2 ht, hp⟩
 
-/-- Assuming Sturm's theorem, the search with tables of `c` lists the points of every candidate
-`(a, b)` with `|a| ≤ H` and `b` among its denominators: the index `a + H` lies in a chunk of the
-residue of `b` and in the hull of the region
-(`Ratpoints.FastMask.mem_Icc_regionHull_of_isCandidate`). -/
-theorem mem_search_of_mem_pointsOfDen (hS : SturmTheorem) {c : List ℤ} {H G L : ℕ} (hG : 0 < G)
+/-- The search with tables of `c` lists the points of every candidate `(a, b)` with `|a| ≤ H` and
+`b` among its denominators: the index `a + H` lies in a chunk of the residue of `b` and in the hull
+of the region (`Ratpoints.FastMask.mem_Icc_regionHull_of_isCandidate`). -/
+theorem mem_search_of_mem_pointsOfDen {c : List ℤ} {H G L : ℕ} (hG : 0 < G)
     (hL : 0 < L) {g₁ : List (List Table)}
     (hg₁ : ∀ g ∈ g₁, ∀ T ∈ g, ∃ m > 0, T = mkTable c (BruteForce.degree c) m) {t₂ : List Table}
     (ht₂ : ∀ T ∈ t₂, ∃ m > 0, T = mkTable c (BruteForce.degree c) m) (depth : ℕ)
@@ -285,7 +283,7 @@ theorem mem_search_of_mem_pointsOfDen (hS : SturmTheorem) {c : List ℤ} {H G L 
   · rw [Bool.not_eq_true', List.isEmpty_eq_false_iff]
     exact List.ne_nil_of_mem hsl
   · obtain ⟨R', hR', rfl⟩ := Option.map_eq_some_iff.mp hR
-    exact mem_Icc_regionHull_of_isCandidate hS hR' (fun _ _ ↦ rfl) hb₁ hc ha hx.symm
+    exact mem_Icc_regionHull_of_isCandidate hR' (fun _ _ ↦ rfl) hb₁ hc ha hx.symm
 
 /-- The search lists each point once: the points of different denominators differ in `z`, and
 the chunks of one denominator have pairwise different indices. -/
@@ -359,10 +357,9 @@ theorem isPoint_and_inRegion_of_mem_sievePoints {c : List ℤ} {H : ℕ} {bLow b
     exact ⟨⟨hy, hg, .inl (by lia), by rw [hpx, abs_le]; lia, by lia⟩,
       .inr ⟨by lia, by lia, .inl rfl⟩⟩
 
-/-- The search without the reversal lists every point of the region, assuming Sturm's theorem, on
-which the region of the numerators rests
-(`Ratpoints.FastMask.mem_Icc_regionHull_of_isCandidate`). -/
-theorem mem_sievePoints_of_isPoint (hS : SturmTheorem) {c : List ℤ} {H : ℕ} {bLow bHigh : ℤ}
+/-- The search without the reversal lists every point of the region, by Sturm's theorem, on which
+the region of the numerators rests (`Ratpoints.FastMask.mem_Icc_regionHull_of_isCandidate`). -/
+theorem mem_sievePoints_of_isPoint {c : List ℤ} {H : ℕ} {bLow bHigh : ℤ}
     {tu : Tuning} {p : ℤ × ℤ × ℤ} (hp : IsPoint c H p) (hr : InRegion [] bLow bHigh p) :
     p ∈ sievePoints c H bLow bHigh tu := by
   obtain ⟨x, y, z⟩ := p
@@ -373,7 +370,7 @@ theorem mem_sievePoints_of_isPoint (hS : SturmTheorem) {c : List ℤ} {H : ℕ} 
       · simp at h
         lia
       · exact ⟨h3, h4⟩
-    refine List.mem_append_right _ (mem_search_of_mem_pointsOfDen hS (G_choose_pos ..)
+    refine List.mem_append_right _ (mem_search_of_mem_pointsOfDen (G_choose_pos ..)
       (L_choose_pos ..) (fun _ ↦ exists_pos_eq_mkTable_of_mem_stage₁_choose)
       (fun _ ↦ exists_pos_eq_mkTable_of_mem_stage₂_choose) _ (mem_denominators_of_isCandidate
         (by lia) (by lia) h3 h4 ⟨hg, y, hy⟩) (by lia) ⟨hg, y, hy⟩ hx
@@ -410,28 +407,28 @@ theorem isPoint_and_inRegion_of_mem_fastPoints {c : List ℤ} {H : ℕ} {bLow bH
     exact ⟨hp, hp.2.inRegion_of_isFullBox hb⟩
   · exact isPoint_and_inRegion_of_mem_sievePoints h
 
-/-- **The fast search lists every point** of height at most `H` with its denominator in the range
-of `bLow` and `bHigh`, assuming Sturm's theorem, on which the region of the search rests: when the
+/-- **The fast search lists every point** of height at most `H` with its denominator in the range of
+`bLow` and `bHigh`, by Sturm's theorem, on which the region of the search rests: when the
 coefficients are reversed, the point mapped by `Ratpoints.Sieve.swapPoint` is a point of the
 reversed list, of the whole box. -/
-theorem mem_fastPoints_of_isPoint (hS : SturmTheorem) {c : List ℤ} {H : ℕ} {bLow bHigh : ℤ}
+theorem mem_fastPoints_of_isPoint {c : List ℤ} {H : ℕ} {bLow bHigh : ℤ}
     {tu : Fast.Tuning} {p : ℤ × ℤ × ℤ} (hp : IsPoint c H p) (hr : InRegion [] bLow bHigh p) :
     p ∈ fastPoints c H bLow bHigh tu := by
   rw [fastPoints]
   split
   · obtain ⟨-, hsw⟩ := isFullBox_and_binaryForm_eq_of_reversed_eq ‹_›
     have hq := Sieve.isPoint_swapPoint (fun x z ↦ (hsw z x).symm) hp
-    exact List.mem_map.mpr ⟨_, mem_sievePoints_of_isPoint hS hq
+    exact List.mem_map.mpr ⟨_, mem_sievePoints_of_isPoint hq
       (hq.2.inRegion_of_isFullBox ⟨rfl, le_rfl, .inl one_pos⟩), Sieve.swapPoint_swapPoint hp.2.2.1⟩
-  · exact mem_sievePoints_of_isPoint hS hp hr
+  · exact mem_sievePoints_of_isPoint hp hr
 
 /-- **The fast search lists exactly the points** of height at most `H` with their denominator in
 the range of `bLow` and `bHigh`, for every coefficient list, every height bound, every range and
-every setting of the parameters, assuming Sturm's theorem. -/
+every setting of the parameters. -/
 theorem mem_fastPoints_iff {c : List ℤ} {H : ℕ} {bLow bHigh : ℤ} {tu : Fast.Tuning}
-    {p : ℤ × ℤ × ℤ} (hS : SturmTheorem) :
+    {p : ℤ × ℤ × ℤ} :
     p ∈ fastPoints c H bLow bHigh tu ↔ IsPoint c H p ∧ InRegion [] bLow bHigh p :=
-  ⟨isPoint_and_inRegion_of_mem_fastPoints, fun ⟨hp, hr⟩ ↦ mem_fastPoints_of_isPoint hS hp hr⟩
+  ⟨isPoint_and_inRegion_of_mem_fastPoints, fun ⟨hp, hr⟩ ↦ mem_fastPoints_of_isPoint hp hr⟩
 
 /-- **The fast search lists each point once**: when the coefficients are reversed,
 `Ratpoints.Sieve.swapPoint` is injective on the points of the reversed list

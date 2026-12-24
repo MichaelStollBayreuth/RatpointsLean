@@ -7,11 +7,8 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.Algebra.Order.Field.Rat
-public import Mathlib.Algebra.Polynomial.Sturm.Sequence
 public import Mathlib.Algebra.Squarefree.Basic
-public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Fin.VecNotation
-public import Mathlib.Data.List.SignVariations
 public import Mathlib.Data.Nat.Factors
 public import Mathlib.Order.WithBotTop
 public import Ratpoints.Fast
@@ -34,18 +31,15 @@ brute-force reference: `Ratpoints.bruteForce` finds exactly the points (`Ratpoin
 without duplicates. Two are about the fast search `Ratpoints.FastMask.fastPoints`, which the
 program `ratpoints-lean` runs: for every coefficient list, height bound, range of denominators and
 setting of its parameters it lists exactly the points of height at most `H` in the range
-(`Ratpoints.InRegion` without search intervals), assuming Sturm's theorem
-(`Ratpoints.SturmTheorem`), on which the numerators that it searches for each denominator rest,
-and, with no hypothesis, lists each of them once. The other nine hold for every coefficient list
-`c`, height bound `H`, options of the search `o : Ratpoints.Options` and options of the sieve
-`s : Ratpoints.SieveOptions`, with no hypothesis on `s`, with which the search chooses its moduli
-from the curve:
+(`Ratpoints.InRegion` without search intervals), each of them once. The other nine hold for every
+coefficient list `c`, height bound `H`, options of the search `o : Ratpoints.Options` and options of
+the sieve `s : Ratpoints.SieveOptions`, with no hypothesis on `s`, with which the search chooses its
+moduli from the curve:
 
-* membership: with the exact check on (`o.noCheck = false`) and assuming Sturm's theorem
-  (`Ratpoints.SturmTheorem`) when the Sturm step is on, the list of `Ratpoints.findPoints` holds
-  exactly the points of height at most `H` in the search region (`Ratpoints.InRegion`, over the
-  values of the ends of the search intervals, `Ratpoints.doubleValue`), of each pair `(x, ±y, z)`
-  only the one with `y ≥ 0` when `o.noY` is set;
+* membership: with the exact check on (`o.noCheck = false`), the list of `Ratpoints.findPoints`
+  holds exactly the points of height at most `H` in the search region (`Ratpoints.InRegion`, over
+  the values of the ends of the search intervals, `Ratpoints.doubleValue`), of each pair
+  `(x, ±y, z)` only the one with `y ≥ 0` when `o.noY` is set;
 * no duplicates, for every option, the options of the output among them;
 * the refusals: with the Sturm step on, `Ratpoints.findPoints` refuses exactly the inputs with fewer
   than two or more than `Ratpoints.maxDegree + 1` coefficients, the height bound `0` or one of
@@ -54,16 +48,15 @@ from the curve:
   off, it refuses exactly what the program refuses under `-s`, and under `-s -k` when the reversal
   is off, or the search region is not the whole box (`Ratpoints.IsFullBox`); so a
   `Ratpoints.findPoints` that refuses every input, with or without the Sturm step, is ruled out;
-* the order: under the hypotheses of membership, the list is that of the points in the order of
-  `ratpoints` (`Ratpoints.orderedPoints`, with the bound `Ratpoints.maxDivisors` of the model on the
-  number of divisors, the reversal only for the whole box and the largest denominator
+* the order: with the exact check on, the list is that of the points in the order of `ratpoints`
+  (`Ratpoints.orderedPoints`, with the bound `Ratpoints.maxDivisors` of the model on the number of
+  divisors, the reversal only for the whole box and the largest denominator
   `Ratpoints.denominatorBound`), filtered by `o.noY` and the search region;
 * with the exact check off (`o.noCheck = true`): every element `(x, y, z)` of the list has `y = 0`,
   a normalized pair `(x, z)` of height at most `H` (`Ratpoints.IsNormalizedPair`) and lies in the
   search region; every point `(x, y, z)` of height at most `H` in the search region gives the
-  element `(x, 0, z)` (assuming Sturm's theorem when the Sturm step is on); and the points with
-  `y ≥ 0` of the same search with the exact check on, with `y` replaced by `0`, are a sublist of
-  the list, so that they come in the same order;
+  element `(x, 0, z)`; and the points with `y ≥ 0` of the same search with the exact check on, with
+  `y` replaced by `0`, are a sublist of the list, so that they come in the same order;
 * the protocol: the search with a callback (`Ratpoints.findPointsWith`, with its trailing print
   argument at its default, the channel that prints nothing) refuses what `Ratpoints.findPoints`
   refuses, and otherwise returns the data of the callback and the count of the delivery of the list
@@ -77,9 +70,9 @@ from the curve:
 `Ratpoints.Double`, `Ratpoints.SieveOptions`, `Ratpoints.maxDegree` and `Ratpoints.maxDivisors` come
 from the model, never restated, since a definition of the model elaborates without Mathlib to other
 instance terms. Of Mathlib, the file imports exactly the public imports of the files of the
-specification (`Ratpoints/Spec/Basic.lean`, `Ratpoints/Spec/Order.lean`,
-`Ratpoints/Spec/Region.lean` and `Ratpoints/Spec/Sturm.lean`), so that the restated definitions
-elaborate to the same terms as there.
+specification (`Ratpoints/Spec/Basic.lean`, `Ratpoints/Spec/Order.lean` and
+`Ratpoints/Spec/Region.lean`), so that the restated definitions elaborate to the same terms as
+there.
 -/
 
 @[expose] public section
@@ -200,17 +193,6 @@ when `1 ≤ bHigh ≤ H`, and `H` otherwise. -/
 def denominatorBound (bHigh : ℤ) (H : ℕ) : ℕ :=
   if 1 ≤ bHigh ∧ bHigh ≤ H then bHigh.toNat else H
 
-open Polynomial in
-/-- Sturm's theorem: for every squarefree real polynomial `p` and all reals `a ≤ b`, the number of
-roots of `p` in `(a, b]` plus the number of sign variations of the Sturm sequence of `p` and its
-derivative evaluated at `b` is that number at `a`. A hypothesis of the theorems on the Sturm step,
-not an axiom. -/
-def SturmTheorem : Prop :=
-  ∀ p : ℝ[X], Squarefree p → ∀ a b : ℝ, a ≤ b →
-    {x | a < x ∧ x ≤ b ∧ p.IsRoot x}.ncard +
-        ((sturmSeq p (derivative p)).map (eval b)).signVariations =
-      ((sturmSeq p (derivative p)).map (eval a)).signVariations
-
 /-- The polynomial that `ratpoints` searches for the coefficient list `c` of degree `d`, and whether
 it is reversed, when the switch `reverse` allows a reversal (the option `-k` of the program forbids
 it): for even `d`, the list `c_d, …, c₀` when `c₀ = 0` (then `c₁ ≠ 0`, or the binary form is not
@@ -293,10 +275,9 @@ theorem challenge_nodup_bruteForce (c : List ℤ) (H : ℕ) : (Ratpoints.bruteFo
   sorry
 
 /-- `Ratpoints.FastMask.fastPoints` lists exactly the points of height at most `H` with their
-denominator in the range, assuming Sturm's theorem (`Ratpoints.SturmTheorem`), on which the
-numerators that it searches for each denominator rest. -/
+denominator in the range. -/
 theorem challenge_mem_fastPoints_iff (c : List ℤ) (H : ℕ) (bLow bHigh : ℤ)
-    (tu : Ratpoints.Fast.Tuning) (hS : Ratpoints.SturmTheorem) (p : ℤ × ℤ × ℤ) :
+    (tu : Ratpoints.Fast.Tuning) (p : ℤ × ℤ × ℤ) :
     p ∈ Ratpoints.FastMask.fastPoints c H bLow bHigh tu ↔
       Ratpoints.IsPoint c H p ∧ Ratpoints.InRegion [] bLow bHigh p :=
   sorry
@@ -307,8 +288,7 @@ theorem challenge_nodup_fastPoints (c : List ℤ) (H : ℕ) (bLow bHigh : ℤ)
 
 theorem challenge_mem_iff_isPoint_of_findPoints_eq_ok (c : List ℤ) (H : ℕ)
     (s : Ratpoints.SieveOptions) (o : Ratpoints.Options) (L : List (ℤ × ℤ × ℤ))
-    (hS : 0 ≤ o.sturm → Ratpoints.SturmTheorem) (hc : o.noCheck = false)
-    (h : Ratpoints.findPoints c H s o = .ok L) (p : ℤ × ℤ × ℤ) :
+    (hc : o.noCheck = false) (h : Ratpoints.findPoints c H s o = .ok L) (p : ℤ × ℤ × ℤ) :
     p ∈ L ↔ Ratpoints.IsPoint c H p ∧ (o.noY = true → 0 ≤ p.2.1) ∧
       Ratpoints.InRegion
         (o.domain.map fun i ↦ (Ratpoints.doubleValue i.1.bits, Ratpoints.doubleValue i.2.bits))
@@ -340,8 +320,7 @@ theorem challenge_exists_findPoints_eq_error_iff_of_sturm_neg (c : List ℤ) (H 
 
 theorem challenge_eq_orderedPoints_of_findPoints_eq_ok (c : List ℤ) (H : ℕ)
     (s : Ratpoints.SieveOptions) (o : Ratpoints.Options) (L : List (ℤ × ℤ × ℤ))
-    (hS : 0 ≤ o.sturm → Ratpoints.SturmTheorem) (hc : o.noCheck = false)
-    (h : Ratpoints.findPoints c H s o = .ok L) :
+    (hc : o.noCheck = false) (h : Ratpoints.findPoints c H s o = .ok L) :
     L = (Ratpoints.orderedPoints Ratpoints.maxDivisors
         (o.reverse && Ratpoints.IsFullBox o.domain o.bLow o.bHigh H) c H
         (Ratpoints.denominatorBound o.bHigh H)).filter fun p ↦ (!o.noY || 0 ≤ p.2.1) &&
@@ -362,9 +341,8 @@ theorem challenge_isNormalizedPair_of_mem_of_findPoints_eq_ok_of_noCheck (c : Li
 
 theorem challenge_mem_of_isPoint_of_findPoints_eq_ok_of_noCheck (c : List ℤ) (H : ℕ)
     (s : Ratpoints.SieveOptions) (o : Ratpoints.Options) (L : List (ℤ × ℤ × ℤ))
-    (hS : 0 ≤ o.sturm → Ratpoints.SturmTheorem) (hc : o.noCheck = true)
-    (h : Ratpoints.findPoints c H s o = .ok L) (p : ℤ × ℤ × ℤ) (hp : Ratpoints.IsPoint c H p)
-    (hr : Ratpoints.InRegion
+    (hc : o.noCheck = true) (h : Ratpoints.findPoints c H s o = .ok L) (p : ℤ × ℤ × ℤ)
+    (hp : Ratpoints.IsPoint c H p) (hr : Ratpoints.InRegion
       (o.domain.map fun i ↦ (Ratpoints.doubleValue i.1.bits, Ratpoints.doubleValue i.2.bits))
       o.bLow o.bHigh p) :
     (p.1, 0, p.2.2) ∈ L :=

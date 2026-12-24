@@ -13,8 +13,8 @@ public import Ratpoints.Fast.Sieve
 
 `Ratpoints.FastMask.fastPoints c H bLow bHigh` lists the normalized points of height at most `H`
 on `y ^ 2 = F(x, z)` whose denominator `z` lies in the range of `bLow` and `bHigh` (the points at
-infinity always), each once, in an order of its own: only such points in any case, and all of them
-assuming Sturm's theorem, on which the region of the numerators rests.
+infinity always), each once, in an order of its own. That none is missing rests on Sturm's theorem,
+by which the region of the numerators holds them all.
 
 * Each class of the numerators modulo the step `G` is searched in chunks
   (`Ratpoints.FastMask.Slot`), for the denominators whose residue modulo `G` allows a point in
@@ -449,9 +449,9 @@ def choose (c : List Int) (d H : Nat) (dens : List Nat) (tu : Tuning) : Choice :
     stage₂ := (if G % 16 = 0 then [] else [mkTable c d 16]) ++ (groups.drop k₁).flatMap (·.1) }
 
 /-- The points of height at most `H` with their denominator in the range of `bLow` and `bHigh`,
-each once, of the sieve on `c` itself: the points at infinity, then those that the search with
-the parameters of `Ratpoints.FastMask.choose` finds (only such points in any case, and all of them
-assuming Sturm's theorem, on which the region of the numerators rests). -/
+each once, of the sieve on `c` itself: the points at infinity, then those that the search with the
+parameters of `Ratpoints.FastMask.choose` finds (all of them by Sturm's theorem, on which the region
+of the numerators rests). -/
 def sievePoints (c : List Int) (H : Nat) (bLow bHigh : Int) (tu : Tuning := {}) :
     List (Int × Int × Int) :=
   let d := BruteForce.degree c
@@ -463,10 +463,9 @@ def sievePoints (c : List Int) (H : Nat) (bLow bHigh : Int) (tu : Tuning := {}) 
 /-- The normalized points of height at most `H` on `y ^ 2 = F(x, z)` whose denominator `z` is `0`
 or lies in the range of `bLow` and `bHigh` (`bLow ≤ z`, and `z ≤ bHigh` unless `bHigh < 1`), each
 once: those of `Ratpoints.FastMask.sievePoints`, on the coefficients reversed as `ratpoints`
-reverses them when no range of the denominators is given (`Ratpoints.Fast.reversed`; the binary
-form with `x` and `z` exchanged), with the points mapped back by `Ratpoints.Sieve.swapPoint` (only
-such points in any case, and all of them assuming Sturm's theorem, on which the region of the
-numerators rests). -/
+reverses them when no range of the denominators is given (`Ratpoints.Fast.reversed`; the binary form
+with `x` and `z` exchanged), with the points mapped back by `Ratpoints.Sieve.swapPoint` (all of them
+by Sturm's theorem, on which the region of the numerators rests). -/
 def fastPoints (c : List Int) (H : Nat) (bLow bHigh : Int) (tu : Tuning := {}) :
     List (Int × Int × Int) :=
   match reversed c H bLow bHigh with

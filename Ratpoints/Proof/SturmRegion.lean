@@ -7,7 +7,6 @@ module
 
 public import Ratpoints.Proof.Region
 public import Ratpoints.Spec.Basic
-public import Ratpoints.Spec.Sturm
 
 import Ratpoints.Mathlib.Algebra.Order.Field.Basic
 import Ratpoints.Proof.Bounds
@@ -19,14 +18,13 @@ import Ratpoints.Proof.SturmCoverage
 The Sturm step of the search (`Ratpoints.sturmRegion`) refuses exactly when the remainder chain
 does, leaves the search intervals as they are when it is off, and otherwise, at a depth of at most
 `55`, leaves well-formed intervals inside the given ones (`Ratpoints.run_sturmRegion_subset`, from
-`Ratpoints.Sturm.computeSturm_wf`); assuming Sturm's theorem
-(`Ratpoints.SturmTheorem`), for a polynomial of degree `d < 2 ^ 57` every `a / b` with
-`|a| ≤ 2 ^ 63` of the given intervals with `F(a, b) ≥ 0`, in particular the `x / z` of every point,
-lies in one of the intervals that it leaves (`Ratpoints.run_sturmRegion_covers`, from
-`Ratpoints.Sturm.covers_computeSturm`). The search region of the search that
-`Ratpoints.findPointsWith` runs (`Ratpoints.searchRegion`), over the values of the ends of its
-intervals, lies inside the caller's search intervals, and assuming Sturm's theorem when the step is
-on, it holds the `x / z` of every point in them.
+`Ratpoints.Sturm.computeSturm_wf`); by Sturm's theorem, for a polynomial of degree `d < 2 ^ 57`
+every `a / b` with `|a| ≤ 2 ^ 63` of the given intervals with `F(a, b) ≥ 0`, in particular the
+`x / z` of every point, lies in one of the intervals that it leaves
+(`Ratpoints.run_sturmRegion_covers`, from `Ratpoints.Sturm.covers_computeSturm`). The search region
+of the search that `Ratpoints.findPointsWith` runs (`Ratpoints.searchRegion`), over the values of
+the ends of its intervals, lies inside the caller's search intervals, and holds the `x / z` of every
+point in them.
 
 ## Main definitions
 
@@ -40,8 +38,8 @@ on, it holds the `x / z` of every point in them.
   return before the search, only for even degree and a leading coefficient that is not a square.
 * `Ratpoints.run_sturmRegion_subset`: the intervals that the step leaves at a depth of at most `55`,
   where the search clamps it, are well formed and lie inside the given ones.
-* `Ratpoints.run_sturmRegion_covers`: assuming Sturm's theorem, they hold every `a / b` of the given
-  intervals with `F(a, b) ≥ 0` and `|a| ≤ 2 ^ 63`.
+* `Ratpoints.run_sturmRegion_covers`: they hold every `a / b` of the given intervals with
+  `F(a, b) ≥ 0` and `|a| ≤ 2 ^ 63`.
 * `Ratpoints.searchRegion_subset`, `Ratpoints.searchRegion_covers`,
   `Ratpoints.searchRegion_eq_none`: the search region inside the caller's intervals, holding the
   `x / z` of every point in them, and none only for even degree and a leading coefficient that is
@@ -126,13 +124,12 @@ theorem run_sturmRegion_subset {c : List ℤ} {d : ℕ} {s : ℤ} {dom dom' : Li
   · obtain ⟨rfl, rfl⟩ : iv.toList = dom' ∧ false = empty := by simpa [hiv] using h
     exact ⟨hwf, nofun, fun x hx ↦ by simpa using hsub x hx⟩
 
-/-- Assuming Sturm's theorem when the step is on, the intervals that the Sturm step at a depth of at
-most `55` leaves for well-formed intervals and the polynomial `c` of degree `0 < d < 2 ^ 57` hold
-every `a / b`, `b ≥ 1`, `|a| ≤ 2 ^ 63`, of the given intervals with `F(a, b) ≥ 0`
-(`Ratpoints.Sturm.covers_computeSturm`): the step does not return before the search then, and does
-not set `sturm_empty`. -/
+/-- The intervals that the Sturm step at a depth of at most `55` leaves for well-formed intervals
+and the polynomial `c` of degree `0 < d < 2 ^ 57` hold every `a / b`, `b ≥ 1`, `|a| ≤ 2 ^ 63`, of
+the given intervals with `F(a, b) ≥ 0` (`Ratpoints.Sturm.covers_computeSturm`): the step does not
+return before the search then, and does not set `sturm_empty`. -/
 theorem run_sturmRegion_covers {c : List ℤ} {d : ℕ} {s : ℤ} {dom : List (Double × Double)}
-    {r : Option (List (Double × Double) × Bool)} (hS : 0 ≤ s → SturmTheorem) (hs : s ≤ 55)
+    {r : Option (List (Double × Double) × Bool)} (hs : s ≤ 55)
     (hdom : IntervalsWF (domainBits dom)) (hd : d = degree c) (hd0 : 0 < d) (hd57 : d < 2 ^ 57)
     (h : Id.run (sturmRegion c d s dom) = .ok r) {a : ℤ} {b : ℕ} (hb : 0 < b)
     (ha : a.natAbs ≤ 2 ^ 63) (hF : 0 ≤ binaryForm c a b)
@@ -146,7 +143,7 @@ theorem run_sturmRegion_covers {c : List ℤ} {d : ℕ} {s : ℤ} {dom : List (D
   · simp [hc] at h
   subst hd
   have ha' : |(a : ℚ)| ≤ 2 ^ 63 := by rw [← Int.cast_abs, Int.abs_eq_natAbs]; exact_mod_cast ha
-  have hin := Sturm.covers_computeSturm (hS hs0) hd0 (getD_degree_ne_zero_of_pos hd0) hd57
+  have hin := Sturm.covers_computeSturm hd0 (getD_degree_ne_zero_of_pos hd0) hd57
     (by lia) (by simpa using hdom) hc (Sturm.eval_chainPoly_nonneg hb hF)
     (by simpa using (abs_intCast_div_intCast_le_abs (α := ℚ) a b).trans ha')
     (by simpa using hx)
@@ -191,11 +188,11 @@ theorem searchRegion_subset {c : List ℤ} {d H : ℕ} {o : Options}
   · exact hsub x hx
   · simp [InIntervals] at hx
 
-/-- Assuming Sturm's theorem when the step is on, the search region of the search for the
-polynomial `c` of degree `0 < d < 2 ^ 57`, `1 ≤ H < 2 ^ 63` and well-formed search intervals of the
-caller holds every `a / b` with `b ≥ 1`, `|a| ≤ H` and `F(a, b) ≥ 0` in the caller's intervals
-(anywhere when there are none), when the Sturm step does not refuse. -/
-theorem searchRegion_covers {c : List ℤ} {d H : ℕ} {o : Options} (hS : 0 ≤ o.sturm → SturmTheorem)
+/-- The search region of the search for the polynomial `c` of degree `0 < d < 2 ^ 57`,
+`1 ≤ H < 2 ^ 63` and well-formed search intervals of the caller holds every `a / b` with `b ≥ 1`,
+`|a| ≤ H` and `F(a, b) ≥ 0` in the caller's intervals (anywhere when there are none), when the Sturm
+step does not refuse. -/
+theorem searchRegion_covers {c : List ℤ} {d H : ℕ} {o : Options}
     (hdom : IntervalsWF (domainBits o.domain)) (hd : d = degree c) (hd0 : 0 < d) (hd57 : d < 2 ^ 57)
     (hH : 1 ≤ H) (hH63 : H < 2 ^ 63) (hc : 0 ≤ o.sturm → Id.run (Sturm.chain c d) ≠ none)
     {a : ℤ} {b : ℕ} (hb : 0 < b) (ha : a.natAbs ≤ H) (hF : 0 ≤ binaryForm c a b)
@@ -210,9 +207,8 @@ theorem searchRegion_covers {c : List ℤ} {d H : ℕ} {o : Options} (hS : 0 ≤
   rcases hst : Id.run (sturmRegion c d (o.normalize H).sturm dom) with e | r
   · obtain ⟨h1, h2, -⟩ := (run_sturmRegion_eq_error_iff ..).mp hst
     exact (hc ((o.sturm_normalize_nonneg_iff H).mp h1) h2).elim
-  obtain ⟨dom', rfl, hin⟩ := run_sturmRegion_covers
-    (fun h ↦ hS ((o.sturm_normalize_nonneg_iff H).mp h)) (o.sturm_normalize_le H) hwf hd hd0 hd57
-    hst hb (by lia) hF hx'
+  obtain ⟨dom', rfl, hin⟩ := run_sturmRegion_covers (o.sturm_normalize_le H) hwf hd hd0 hd57 hst hb
+    (by lia) hF hx'
   exact ⟨_, by simp [searchRegion, hsi, hst], hin⟩
 
 /-- The search region of the search is none only for even degree and a leading coefficient that is

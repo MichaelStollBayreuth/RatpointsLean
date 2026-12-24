@@ -9,7 +9,6 @@ public import Mathlib.Data.Int.ModEq
 public import Ratpoints.Fast.Sieve
 public import Ratpoints.Spec.Basic
 public import Ratpoints.Spec.Region
-public import Ratpoints.Spec.Sturm
 
 import Mathlib.Data.ZMod.Basic
 import Mathlib.Tactic.LinearCombination
@@ -42,10 +41,10 @@ the brute force decides what is listed; so only this direction is proved about t
   `G` split the indices (`Ratpoints.Fast.lt_classCount`,
   `Ratpoints.Fast.add_mul_lt_of_lt_classCount`, `Ratpoints.Fast.eq_of_add_mul_eq`,
   `Ratpoints.Fast.eq_of_add_mul_add_eq`).
-* Assuming Sturm's theorem, one of the intervals that the Sturm step keeps holds `a / b` for every
-  `a` with `|a| ≤ H` and `F(a, b) ≥ 0` (`Ratpoints.Fast.exists_mem_sturmIntervals`, from
-  `Ratpoints.Sturm.covers_computeSturm`), and the bounds that `Ratpoints.Fast.endFrac` makes of
-  the ends of the interval bound `a / b` (`Ratpoints.Fast.div_le_of_endFrac_eq_some`,
+* By Sturm's theorem, one of the intervals that the Sturm step keeps holds `a / b` for every `a`
+  with `|a| ≤ H` and `F(a, b) ≥ 0` (`Ratpoints.Fast.exists_mem_sturmIntervals`, from
+  `Ratpoints.Sturm.covers_computeSturm`), and the bounds that `Ratpoints.Fast.endFrac` makes of the
+  ends of the interval bound `a / b` (`Ratpoints.Fast.div_le_of_endFrac_eq_some`,
   `Ratpoints.Fast.le_div_of_endFrac_eq_some`).
 * The denominators that the search leaves out carry no point
   (`Ratpoints.Fast.mem_denominators_of_isCandidate`): for odd degree it takes those of the form
@@ -68,8 +67,7 @@ the brute force decides what is listed; so only this direction is proved about t
 ## Main statements
 
 * `Ratpoints.Fast.admits_mkTable_of_isCandidate`: the tables admit the residues of a candidate.
-* `Ratpoints.Fast.exists_mem_sturmIntervals`: assuming Sturm's theorem, the region holds every
-  point.
+* `Ratpoints.Fast.exists_mem_sturmIntervals`: the region holds every point.
 * `Ratpoints.Fast.mem_denominators_of_isCandidate`: the denominators of the search include that of
   every point.
 -/
@@ -413,9 +411,9 @@ theorem pos_of_endFrac_eq_some {H : ℕ} {x : Double} {n : ℤ} {q : ℕ}
       (Nat.gcd_pos_of_pos_right _ (Nat.two_pow_pos _))
   all_goals exact Nat.one_pos
 
-/-- Assuming Sturm's theorem, the intervals of the Sturm step on the whole line hold every `a / b`
-with `|a| ≤ H`, `b > 0` and `F(a, b) ≥ 0` (`Ratpoints.Sturm.covers_computeSturm`). -/
-theorem exists_mem_sturmIntervals (hS : SturmTheorem) {c : List ℤ} {H depth : ℕ}
+/-- By Sturm's theorem, the intervals of the Sturm step on the whole line hold every `a / b` with
+`|a| ≤ H`, `b > 0` and `F(a, b) ≥ 0` (`Ratpoints.Sturm.covers_computeSturm`). -/
+theorem exists_mem_sturmIntervals {c : List ℤ} {H depth : ℕ}
     {ivs : Array (Double × Double)} (h : sturmIntervals c (degree c) H depth = some ivs) {a : ℤ}
     {b : ℕ} (hb : 0 < b) (ha : |a| ≤ H) (hF : 0 ≤ binaryForm c a b) :
     ∃ iv ∈ ivs, doubleValue iv.1.bits ≤ (((a : ℚ) / b : ℚ) : WithBotTop ℚ) ∧
@@ -424,7 +422,7 @@ theorem exists_mem_sturmIntervals (hS : SturmTheorem) {c : List ℤ} {H depth : 
   split_ifs at h with hc
   obtain ⟨hd, hd57, hH, hdep⟩ := hc
   have hab : |(a : ℚ) / b| ≤ 2 ^ 63 := (abs_intCast_div_natCast_le ha b).trans (mod_cast hH.le)
-  obtain ⟨_, hi, hl, hu⟩ := Sturm.covers_computeSturm hS hd (getD_degree_ne_zero_of_pos hd) hd57
+  obtain ⟨_, hi, hl, hu⟩ := Sturm.covers_computeSturm hd (getD_degree_ne_zero_of_pos hd) hd57
     hdep (by decide) h (Sturm.eval_chainPoly_nonneg hb hF) (by simpa using hab)
     ⟨_, List.mem_singleton_self _, by simp [Double.doubleValue_huge, Double.doubleValue_huge_neg]⟩
   obtain ⟨iv, hiv, rfl⟩ := List.mem_map.mp hi

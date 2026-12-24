@@ -6,11 +6,11 @@ from~$b_{\mathrm{low}}$ to~$b_{\mathrm{high}}$. Chapter~\ref{chap:spec} specifie
 (Definition~\ref{def:regionSpec}); this chapter models what the C code does with it: the doubles,
 the default interval and the refusal of bad intervals, the exact bounds of the numerators of each
 denominator, and the Sturm step of \verb|sturm.c|, which narrows the search intervals to those on
-which~$f$ may take a value $\ge 0$; and it proves, assuming Sturm's theorem
-(Definition~\ref{def:sturmTheorem}), that the Sturm step keeps every point and that its intervals
-fit the arrays that the C code gives it. The remainder chain of~$f$ and~$f'$, with which the Sturm
-step begins, is Chapter~\ref{chap:setup}'s; the main theorems (Chapter~\ref{chap:theorems}) use
-this chapter through the region that the search uses (Section~\ref{sec:searchRegion}).
+which~$f$ may take a value $\ge 0$; and it proves, by Sturm's theorem (Theorem~\ref{thm:Sturm}),
+that the Sturm step keeps every point and that its intervals fit the arrays that the C code gives
+it. The remainder chain of~$f$ and~$f'$, with which the Sturm step begins, is
+Chapter~\ref{chap:setup}'s; the main theorems (Chapter~\ref{chap:theorems}) use this chapter through
+the region that the search uses (Section~\ref{sec:searchRegion}).
 
 \ratpoints{} does no floating-point arithmetic on the ends of its intervals (Chapter~\ref{chap:spec}).
 So the model holds a double as its bits, with a function for each operation that the C code applies
@@ -268,7 +268,7 @@ The proofs read~$f$ also as the real polynomial \lname{Ratpoints.Sturm.chainPoly
 coefficients $c_0, \dots, c_d$.
 
 \begin{lemma}[What the Sturm step computes]\label{lem:sturmStep}
-  \uses{def:computeSturm, def:regionSpec, def:Options, def:remainderChain, lem:squarefree_binaryFormPoly}
+  \uses{def:computeSturm, thm:Sturm, def:regionSpec, def:Options, def:remainderChain, lem:squarefree_binaryFormPoly}
   \lean{Polynomial.forall₂_posAssoc_sturmSeq_of_getElem, Ratpoints.Sturm.IsChain.run_signsAt_eq, Ratpoints.Sturm.IsChain.run_countsAtInfinity_eq, Ratpoints.Sturm.iterate_wf, Ratpoints.Sturm.computeSturm_wf, Ratpoints.run_sturmRegion_eq_error_iff, Ratpoints.run_sturmRegion_subset}
   \leanok
   \begin{enumerate}
@@ -281,8 +281,8 @@ coefficients $c_0, \dots, c_d$.
       times the size of the row is below~$2^{63}$. For a chain that ends with a constant, the
       counts of the step at $\pm\infty$ are those of the Sturm sequence of~$f$ and~$f'$; if also
       $d < 2^{57}$ and~$f$ is squarefree, the signs and the count of the step at~$n/2^e$,
-      $0 \le e \le 55$, are the signs of~$f$ and~$f'$ and the count $V_f(n/2^e)$ of Sturm's
-      theorem (Definition~\ref{def:sturmTheorem}).
+      $0 \le e \le 55$, are the signs of~$f$ and~$f'$ and the count $V_f(n/2^e)$ of Sturm's theorem
+      (Theorem~\ref{thm:Sturm}).
     \item The whole line is well formed at the depth~$0$, and the halves of a well-formed interval
       at a depth below~$55$ are well formed at the next depth, without overflow of the \verb|long|s;
       the doubles of the ends have the values $n\,2^{-e}$, and~$\pm 2^{63}$ for
@@ -310,25 +310,48 @@ coefficients $c_0, \dots, c_d$.
 
 \section{Sturm's theorem and the coverage}\label{sec:sturmCoverage}
 
-The specification states Sturm's theorem as a proposition (Definition~\ref{def:sturmTheorem}), in
-the form for an interval $(a, b]$ whose ends may be roots, which the bisection needs, as it
-evaluates the chain at midpoints that may be roots of~$f$. The general facts behind the proofs
-(signs near a point and near $\pm\infty$, sign variations of positive multiples, squarefree
-polynomials over a perfect field) are stated at Mathlib's generality under \verb|Ratpoints/Mathlib|.
+Mathlib has Sturm's theorem for an open interval $(a, b)$ at whose ends the polynomial does not
+vanish (\lname{Polynomial.card\_roots\_Ioo\_eq\_sturmSignVariations\_sub}). The bisection needs it
+for $(a, b]$ with ends that may be roots, as it evaluates the chain at midpoints that may be roots
+of~$f$. The general facts behind the proofs (signs near a point and near $\pm\infty$, sign
+variations of positive multiples, squarefree polynomials over a perfect field) are stated at
+Mathlib's generality under \verb|Ratpoints/Mathlib|.
+
+\begin{theorem}[Sturm's theorem]\label{thm:Sturm}
+  \lean{Ratpoints.sturmV, Polynomial.card_roots_Ioc_eq_sturmSignVariations_sub, Ratpoints.ncard_add_sturmV_of_le}
+  \leanok
+  For a real polynomial~$p$ let~$V_p(t)$ be the number of sign changes (\verb|List.signVariations|)
+  of the values at~$t$ of the Sturm sequence of~$p$ and~$p'$ (\verb|Polynomial.sturmSeq|). If~$p$ is
+  squarefree, then for all reals $a \le b$ the number of the roots of~$p$ in $(a, b]$ is
+  $V_p(a) - V_p(b)$.
+\end{theorem}
+
+\begin{proof}
+  \leanok
+  Let $x \in \mathbb{R}$, and let $y > x$ be so close to~$x$ that no entry of the Sturm sequence has
+  a root in $(x, y]$. Then $V_p(y) = V_p(x)$. If $p(x) \ne 0$, this holds since at a root of a later
+  entry its two neighbors have opposite signs. If $p(x) = 0$, then $p'(x) \ne 0$, as~$p$ is
+  squarefree; at~$x$ the zero is not counted, and at~$y$ the polynomial~$p$ has the sign of~$p'$ by
+  the mean value theorem, so that the pair of~$p$ and~$p'$ adds no sign change, and the first case
+  applies to the sequence from~$p'$ on. For $a = b$ there is nothing to show; otherwise take such
+  points $a' > a$, with $a' < b$, and $b' > b$. The roots of~$p$ in $(a, b]$ are those in
+  $(a', b')$, and~$p$ vanishes neither at~$a'$ nor at~$b'$, so that Mathlib's theorem gives their
+  number as $V_p(a') - V_p(b') = V_p(a) - V_p(b)$.
+\end{proof}
 
 \begin{lemma}[What Sturm's theorem says about an interval]\label{lem:sturmInterval}
-  \uses{def:sturmTheorem}
+  \uses{thm:Sturm}
   \lean{Ratpoints.vLeft, Ratpoints.vRight, Ratpoints.sgnLeftEnd, Ratpoints.sgnRightEnd, Ratpoints.vLeft_eq_vRight_iff, Ratpoints.eval_neg_of_vLeft_eq_vRight, Ratpoints.exists_inside_eval_pos, Ratpoints.eval_neg_of_vBot_eq_vTop}
   \leanok
-  For a real polynomial~$p$ let~$V_p(t)$ be the number of sign changes at~$t$ of the Sturm sequence
-  of~$p$ and~$p'$, $V_p(+\infty)$ that of the leading coefficients of its entries, and
+  For a real polynomial~$p$ let~$V_p(t)$ be the count of Theorem~\ref{thm:Sturm}, $V_p(+\infty)$ the
+  number of sign changes of the leading coefficients of the entries of the Sturm sequence, and
   $V_p(-\infty)$ that of the leading coefficients each times~$(-1)^{\deg q}$ for the entry~$q$. For
   an interval with ends $l < r$ in $\mathbb{R} \cup \{\pm\infty\}$, the \emph{count} at~$l$
   is~$V_p(l)$, and at~$r$ it is~$V_p(r)$, plus~$1$ at a root; the \emph{sign} at a finite~$l$ is
   that of~$p(l)$, or of~$p'(l)$ when $p(l) = 0$, at a finite~$r$ that of~$p(r)$, or of~$-p'(r)$ when
   $p(r) = 0$, and at $\pm\infty$ that of the leading coefficient of~$p$, times~$(-1)^{\deg p}$
-  at~$-\infty$; for a squarefree~$p$ these are the signs of~$p$ just inside the ends. Assuming
-  Sturm's theorem, for a squarefree~$p$:
+  at~$-\infty$; for a squarefree~$p$ these are the signs of~$p$ just inside the ends. For a
+  squarefree~$p$:
   \begin{enumerate}
     \item the counts at the ends agree exactly when~$p$ has no root strictly between them;
     \item when they agree and~$p$ is negative just inside~$l$, $p$ is negative on $(l, r)$ and just
@@ -340,19 +363,20 @@ polynomials over a perfect field) are stated at Mathlib's generality under \verb
 \end{lemma}
 
 \begin{proof}
+  \uses{thm:Sturm}
   \leanok
-  Sturm's theorem on $(l, r]$ counts the roots, a root at~$r$ giving the~$1$; at $\pm\infty$ the
-  counts and the signs are those at points far enough out. Without a root, a sign just right of~$l$
-  holds on $(l, r)$ by the intermediate value theorem; a root in $(l, r)$ gives a point of positive
-  value, since~$p$ changes its sign at a simple root.
+  Sturm's theorem (Theorem~\ref{thm:Sturm}) on $(l, r]$ counts the roots, a root at~$r$ giving
+  the~$1$; at $\pm\infty$ the counts and the signs are those at points far enough out. Without a
+  root, a sign just right of~$l$ holds on $(l, r)$ by the intermediate value theorem; a root in
+  $(l, r)$ gives a point of positive value, since~$p$ changes its sign at a simple root.
 \end{proof}
 
 \begin{lemma}[The Sturm step keeps every point]\label{lem:sturmCoverage}
-  \uses{lem:sturmInterval, lem:sturmStep, def:computeSturm, def:sturmTheorem, def:binaryForm, def:Options, def:remainderChain, lem:squarefree_binaryFormPoly}
+  \uses{lem:sturmInterval, lem:sturmStep, def:computeSturm, def:binaryForm, def:Options, def:remainderChain, lem:squarefree_binaryFormPoly}
   \lean{Ratpoints.Sturm.IterateInvariant, Ratpoints.Sturm.covers_iterate, Ratpoints.Sturm.squarefree_chainPoly, Ratpoints.Sturm.covers_computeSturm, Ratpoints.run_sturmRegion_covers, Ratpoints.Sturm.size_run_iterate_le_of_chain_eq_some, Ratpoints.Sturm.size_run_computeSturm_le}
   \leanok
   Let~$f$ have degree $1 \le d < 2^{57}$ with $c_d \ne 0$, and the depth be at most~$55$. When the
-  chain does not fail, $f$ is squarefree. Assuming Sturm's theorem:
+  chain does not fail, $f$ is squarefree, and:
   \begin{enumerate}
     \item The \emph{invariant} of the bisection is a well-formed interval whose counts and signs
       are those of~$f$ at its ends (Lemma~\ref{lem:sturmInterval}). The bisection of an interval
@@ -363,8 +387,7 @@ polynomials over a perfect field) are stated at Mathlib's generality under \verb
       $x \in \QQ$ of the caller's intervals with $|x| \le 2^{63}$ and $f(x) \ge 0$. So the Sturm
       step of the search, for~$d$ the degree of~$c$ and when it does not refuse, puts every~$a/b$
       of the given intervals with $b > 0$, $|a| \le 2^{63}$ and $F(a, b) \ge 0$ into an interval
-      that it leaves, \verb|sturm_empty| clear; this needs Sturm's theorem only when the step is
-      on.
+      that it leaves, \verb|sturm_empty| clear.
     \item The bisection keeps at most $1 + \lfloor d/2 \rfloor$ intervals, the size of the array
       \verb|ivlocal| of the C code, and the step leaves at most~$\lfloor d/2 \rfloor$ intervals
       more than the caller gives, within the room for $1 + \lfloor d/2 \rfloor$ more that
@@ -392,7 +415,7 @@ The main theorems are stated over the search region of the caller
 intervals that the Sturm step leaves.
 
 \begin{definition}[The region that the search uses]\label{def:searchRegion}
-  \uses{def:searchIntervals, def:computeSturm, def:regionSpec, def:binaryForm, def:sturmTheorem, def:Options, lem:sturmCoverage, lem:searchIntervals, lem:sturmStep, def:remainderChain, def:reversal}
+  \uses{def:searchIntervals, def:computeSturm, def:regionSpec, def:binaryForm, def:Options, lem:sturmCoverage, lem:searchIntervals, lem:sturmStep, def:remainderChain, def:reversal}
   \lean{Ratpoints.searchRegion, Ratpoints.searchRegion_eq_of_run_sturmRegion_eq, Ratpoints.searchRegion_subset, Ratpoints.searchRegion_eq_none, Ratpoints.searchRegion_covers}
   \leanok
   A definition of the proofs, not of the model: for the polynomial~$c$ of degree~$d$ that the
@@ -404,17 +427,16 @@ intervals that the Sturm step leaves.
     \item every~$x$ in the region lies in the caller's intervals, or the caller gives none;
     \item if the chain does not fail when the step is on, the region is none only for an even~$d$
       whose leading coefficient is not a square;
-    \item assuming Sturm's theorem when the step is on, for $0 < d < 2^{57}$ the degree of~$c$,
-      $1 \le H < 2^{63}$ and a chain that does not fail when the step is on: every~$a/b$ with
-      $b > 0$, $|a| \le H$ and $F(a, b) \ge 0$ in the caller's intervals, or anywhere when there
-      are none, lies in the region, which is not none.
+    \item for $0 < d < 2^{57}$ the degree of~$c$, $1 \le H < 2^{63}$ and a chain that does not fail
+      when the step is on: every~$a/b$ with $b > 0$, $|a| \le H$ and $F(a, b) \ge 0$ in the caller's
+      intervals, or anywhere when there are none, lies in the region, which is not none.
   \end{enumerate}
 \end{definition}
 
 Items~(1) and~(2) follow from Lemmas~\ref{lem:searchIntervals} and~\ref{lem:sturmStep}, item~(3)
-from Lemma~\ref{lem:sturmCoverage} and the default interval. With the exact check on, and assuming
-Sturm's theorem when the step is on, the depth of the Sturm step does not change the list of points
-that a search returns; Theorem~\ref{thm:order} states this beside the order of the points.
+from Lemma~\ref{lem:sturmCoverage} and the default interval. With the exact check on, the depth of
+the Sturm step does not change the list of points that a search returns; Theorem~\ref{thm:order}
+states this beside the order of the points.
 
 \section{Deviations}\label{sec:regionDeviations}
 

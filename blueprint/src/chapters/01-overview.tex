@@ -71,10 +71,10 @@ neither each other nor the proofs, and the proofs import both; \verb|scripts/che
 checks the imports.
 \begin{enumerate}
   \item The \emph{specification} (\verb|Ratpoints/Spec|) states what \ratpoints{} computes: the
-    binary form, the normalized points of height at most~$H$, the search region that the caller
-    may give, Sturm's theorem as a proposition, and the list of the points in the order in which
-    \ratpoints{} finds them. It consists of four short files that use Mathlib and nothing of the
-    model, so that they can be read on their own (Chapter~\ref{chap:spec}).
+    binary form, the normalized points of height at most~$H$, the search region that the caller may
+    give, and the list of the points in the order in which \ratpoints{} finds them. It consists of
+    three short files that use Mathlib and nothing of the model, so that they can be read on their
+    own (Chapter~\ref{chap:spec}).
   \item The \emph{model} (\verb|Ratpoints/Model|) is an executable version of \ratpoints{} in Lean.
     It mirrors the hardware-independent structure of the C code function by function: the same
     loops, tables, bit arrays of 64-bit words and index arithmetic. It is plain code on Lean core
@@ -136,14 +136,6 @@ there are any (Definition~\ref{def:regionSpec}). As the C code does no arithmeti
 could decide a point, the specification can speak about their exact values
 (Remark~\ref{rem:regionC}).
 
-\emph{Sturm's theorem.} The Sturm step of \ratpoints{} drops an interval when the numbers of sign
-changes of a remainder chain agree at its ends and~$f$ is negative just inside it. That no point is
-lost rests on Sturm's theorem, which Mathlib does not have, although it has the Sturm sequence and
-the sign changes of a list. The specification states the theorem as a proposition, for every
-squarefree real polynomial and every interval $(a, b]$ (Definition~\ref{def:sturmTheorem}), and the
-statements that need it take it as a hypothesis: those on the model only when the Sturm step is on,
-and the membership statement of the fast search.
-
 \emph{The order.} The list $\mathrm{orderedPoints}$ (Definition~\ref{def:orderedPoints}) gives the
 points in the order in which \ratpoints{} finds them: for the polynomial that \ratpoints{} searches, the
 reversal of~$c$ in three cases and~$c$ itself otherwise, its points at infinity, then its
@@ -183,27 +175,24 @@ who does not ask for the report; and $\mathrm{findPoints}(c, H, s, o)$, which re
 the points or a refusal, the search with the callback that appends each point to a list and never
 stops the search. The theorems hold for every coefficient list~$c$, every height bound~$H$, every
 set~$s$ of options of the sieve and every set~$o$ of options of a search; they assume nothing about
-the options of the sieve, which the search normalizes before it chooses its moduli. Where Sturm's
-theorem is needed, it enters as the hypothesis
-\[ 0 \le o.\mathrm{sturm} \;\to\; \mathrm{SturmTheorem}\,, \]
-which is void when the Sturm step is off.
+the options of the sieve, which the search normalizes before it chooses its moduli.
 
-\emph{Membership} (Theorem~\ref{thm:membership}). Assume Sturm's theorem when the Sturm step is on,
-and let the exact check be on. If $\mathrm{findPoints}(c, H, s, o)$ returns a list~$L$, then a
-triple lies in~$L$ exactly when it is a normalized point of height at most~$H$, with $y \ge 0$
-under \verb|RATPOINTS_NO_Y|, that lies in the search region of~$o$. Indeed~$L$ is a permutation of
-the brute-force reference filtered by these two conditions.
+\emph{Membership} (Theorem~\ref{thm:membership}). Let the exact check be on. If
+$\mathrm{findPoints}(c, H, s, o)$ returns a list~$L$, then a triple lies in~$L$ exactly when it is a
+normalized point of height at most~$H$, with $y \ge 0$ under \verb|RATPOINTS_NO_Y|, that lies in the
+search region of~$o$. Indeed~$L$ is a permutation of the brute-force reference filtered by these two
+conditions.
 
-\emph{No duplicates} (Theorem~\ref{thm:nodup}). Every list that $\mathrm{findPoints}$ returns has
-no duplicates. This needs no hypothesis at all, neither Sturm's theorem nor the exact check.
+\emph{No duplicates} (Theorem~\ref{thm:nodup}). Every list that $\mathrm{findPoints}$ returns has no
+duplicates, whether the exact check is on or off.
 
-\emph{The order} (Theorem~\ref{thm:order}). Under the hypotheses of membership, $L$ is the list
+\emph{The order} (Theorem~\ref{thm:order}). With the exact check on, $L$ is the list
 $\mathrm{orderedPoints}$ of the specification, with the reversal allowed when~$o$ allows it and the
 search region is the whole box of height~$H$, and with the largest denominator of the search as the
 bound of the denominators, filtered by \verb|RATPOINTS_NO_Y| and the search region. As this list
-does not depend on~$s$, the options of the sieve do not change the output with the exact check on;
-nor does the depth of the Sturm step, which the theorem also states in the form that the search
-with the step switched off returns the same list (this part is proved, not certified).
+does not depend on~$s$, the options of the sieve do not change the output; nor does the depth of the
+Sturm step, which the theorem also states in the form that the search with the step switched off
+returns the same list (this part is proved, not certified).
 
 \emph{The refusals} (Theorem~\ref{thm:refusals}). With the Sturm step on, $\mathrm{findPoints}$
 refuses exactly when~$c$ has fewer than two or more than $\mathrm{maxDegree} + 1$ entries,
@@ -221,21 +210,20 @@ up to and including the first call that stops the search, and the statements on 
 to every callback, the callback of the program among them.
 
 \emph{Without the exact check} (Theorem~\ref{thm:noCheck}). Under \verb|RATPOINTS_NO_CHECK| every
-element of the list is a triple $(x, 0, z)$ whose pair $(x, z)$ is normalized, of height at
-most~$H$ and in the search region; assuming Sturm's theorem when the Sturm step is on, every
-normalized point $(x, y, z)$ of height at most~$H$ in the search region gives the element
-$(x, 0, z)$; and the list that the search finds with the exact check on and \verb|RATPOINTS_NO_Y|
-set, with~$0$ in place of each~$y$, is a sublist, so that the points come in the same order. Which
-other pairs pass the sieve depends on the moduli and is not specified.
+element of the list is a triple $(x, 0, z)$ whose pair $(x, z)$ is normalized, of height at most~$H$
+and in the search region; every normalized point $(x, y, z)$ of height at most~$H$ in the search
+region gives the element $(x, 0, z)$; and the list that the search finds with the exact check on and
+\verb|RATPOINTS_NO_Y| set, with~$0$ in place of each~$y$, is a sublist, so that the points come in
+the same order. Which other pairs pass the sieve depends on the moduli and is not specified.
 
 \emph{What the program prints} (Theorem~\ref{thm:cliRun}). For a command line without \verb|-v|
 that it reads, \verb|ratpoints-model| prints the head of its report, the points of the list of
 $\mathrm{findPoints}$ that its callback keeps (under \verb|-1| the first), in their order and in the
 format of the command line, between the strings that the command line sets, and the end of the
-report (under \verb|-q| only the points and the strings). Without \verb|-x|, and assuming Sturm's
-theorem when the Sturm step is on, the points kept are exactly the normalized points of height at
-most~$H$ in the search region of the command line, with the exact values of the ends that it gives,
-with $y \ge 0$ under \verb|-y| and none at infinity under \verb|-i|.
+report (under \verb|-q| only the points and the strings). Without \verb|-x|, the points kept are
+exactly the normalized points of height at most~$H$ in the search region of the command line, with
+the exact values of the ends that it gives, with $y \ge 0$ under \verb|-y| and none at infinity
+under \verb|-i|.
 
 \emph{The blocks, the lag and the threads} (Theorems~\ref{thm:blocks}, \ref{thm:lag}
 and~\ref{thm:threads}). The run delivers the points of its blocks in order, each block sifted with
@@ -272,13 +260,13 @@ gives the protocol and the comparison of the searches with and without the exact
 The chapters on the model supply the pieces: the refusals in the order of the program, and the
 reversal, which maps the points of the reversed curve bijectively onto those of the caller's curve
 (Chapter~\ref{chap:setup}); the exact ranges of the numerators and the Sturm step, which keeps every
-point under Sturm's theorem (Chapter~\ref{chap:region}); the soundness of every sieve entry that the
+point by Sturm's theorem (Chapter~\ref{chap:region}); the soundness of every sieve entry that the
 choice of the moduli can make and of every row that the run reads (Chapters~\ref{chap:moduli}
 and~\ref{chap:rows}); the tests on the denominators and their order
 (Chapter~\ref{chap:denominators}); the contract of the sieve of one denominator
 (Definition~\ref{def:sift}); and the block lemma, which puts the denominators together
-(Theorem~\ref{thm:blocks}). The two exits before the sieve, at the 2-adic information and at a
-prime modulo which the curve has no points, are taken only when the curve has no points at all
+(Theorem~\ref{thm:blocks}). The two exits before the sieve, at the 2-adic information and at a prime
+modulo which the curve has no points, are taken only when the curve has no points at all
 (Lemmas~\ref{lem:twoAdic_point} and~\ref{lem:exitByPrime}).
 
 Of the moduli the proofs need nothing but their soundness; so the theorems hold for every choice of
@@ -291,16 +279,14 @@ sequences use Mathlib.
 
 \section{What one has to trust}\label{sec:overviewTrust}
 
-\emph{The specification.} No proof can show that the specification describes \ratpoints{}; one has to
-read it. Chapter~\ref{chap:spec} compares each clause with the C code, and three of the four files
-of the specification check examples of their definitions by \verb|decide| against outputs of the C
-program. The specification is written with definitions of Lean core, Batteries and Mathlib, whose
-meaning one takes from these libraries: the greatest common divisor and the integer square root,
-\verb|Squarefree| and \verb|IsSquare|, the prime factors of a number, the sublists of a list, the
-extended rationals \verb|WithBotTop|, and, in Sturm's theorem, the Sturm sequence
-\verb|Polynomial.sturmSeq|, the sign variations \verb|List.signVariations| and the cardinality
-\verb|Set.ncard|. With the specification one reads the types of the model that the statements
-mention and the reference of the delivery (Section~\ref{sec:comparator}).
+\emph{The specification.} No proof can show that the specification describes \ratpoints{}; one has
+to read it. Chapter~\ref{chap:spec} compares each clause with the C code, and the three files of the
+specification check examples of their definitions by \verb|decide| against outputs of the C program.
+The specification is written with definitions of Lean core, Batteries and Mathlib, whose meaning one
+takes from these libraries: the greatest common divisor and the integer square root,
+\verb|Squarefree| and \verb|IsSquare|, the prime factors of a number, the sublists of a list, and
+the extended rationals \verb|WithBotTop|. With the specification one reads the types of the model
+that the statements mention and the reference of the delivery (Section~\ref{sec:comparator}).
 
 \emph{The kernel and comparator.} Comparator, a checker for Lean proofs built into Lake, takes a
 challenge that restates the specification verbatim and states the thirteen certified theorems with
@@ -328,9 +314,8 @@ see, and \verb|lake exe masktest| compares the C code with them. The two theorem
 search, \verb|Ratpoints.FastMask.mem_fastPoints_iff| and \verb|Ratpoints.FastMask.nodup_fastPoints|,
 say that for every coefficient list, height bound, range of the denominators and setting of its
 parameters it lists exactly the points of height at most $H$ with their denominator in the range,
-assuming Sturm's theorem (only such points without it), each once; comparator certifies them with
-the eleven statements on the model and the brute force. The rest of this blueprint is about the
-model, whose program is \verb|ratpoints-model|.
+each once; comparator certifies them with the eleven statements on the model and the brute force.
+The rest of this blueprint is about the model, whose program is \verb|ratpoints-model|.
 
 \emph{The executable.} The statements are about the definitions of the model, and
 \verb|ratpoints-model| is these definitions compiled by the compiler of Lean, with its runtime and
@@ -345,14 +330,6 @@ the list in its place (\lname{Ratpoints.Cli.runWithFile}), writes the text once,
 write as \ratpoints{} does, with status~$13$, and, where \ratpoints{} is ended by \verb|SIGPIPE|
 when the reader of its output is gone, exits with the status~$141$ that the shell reports for that
 (Chapter~\ref{chap:output}).
-
-\emph{Sturm's theorem.} Membership, the order and the statement that every point appears without
-the exact check assume Sturm's theorem when the Sturm step is on, and so does the membership
-statement of the fast search, whose numerators rest on the Sturm step. It is a hypothesis, not an axiom:
-these statements hold outright with the step off, and with the step on they say something because
-the theorem, stated with Mathlib's Sturm sequence and sign variations, is true, the one mathematical
-fact taken on trust; a proof of it, in Mathlib or here, would discharge the hypothesis without
-changing a statement. No other certified statement needs it.
 
 \emph{The cost model.} The search ranks its candidate moduli by a cost model that computes in
 Lean's \verb|Float|, as the C code computes in doubles, with the \verb|log| and \verb|pow| of the

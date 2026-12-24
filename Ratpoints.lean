@@ -130,4 +130,3 @@ public import Ratpoints.Spec
 public import Ratpoints.Spec.Basic
 public import Ratpoints.Spec.Order
 public import Ratpoints.Spec.Region
-public import Ratpoints.Spec.Sturm

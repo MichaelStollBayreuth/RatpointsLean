@@ -32,23 +32,22 @@ search of the polynomial searched delivers on its search region after the Sturm 
 the output (`Ratpoints.exists_searchList_of_findPoints_eq_ok`); without `RATPOINTS_NO_CHECK` it is
 the brute-force reference of the polynomial searched, over the candidate `(1, 0)` and the
 denominators of the search with the numerators in that region, mapped back after a reversal, without
-the points with `y < 0` under `RATPOINTS_NO_Y` (`Ratpoints.exists_eq_of_findPoints_eq_ok`). Assuming
-Sturm's theorem (`Ratpoints.SturmTheorem`) when the Sturm step is on, the region holds the `x / z`
-of every point in the search region of the options, and lies inside it: the list is that of the
-points of the specification in the search region (`Ratpoints.InRegion`) in the order of
-`Ratpoints.orderedPoints`, so that it holds exactly these points, those with `y ≥ 0` under
-`RATPOINTS_NO_Y`, each once. Under `RATPOINTS_NO_CHECK` it holds triples `(x, 0, z)` of normalized
-pairs `(x, z)` of height at most `H` in the search region, each once, among them those of all the
-points in it, and the list of the search with `RATPOINTS_NO_CHECK` cleared and `RATPOINTS_NO_Y` set,
-with `y` replaced by `0`, is a sublist of it. `Ratpoints.findPoints` refuses exactly the inputs that
-the program refuses: with the Sturm step on, those with fewer than two or more than
-`Ratpoints.maxDegree + 1` coefficients, the height bound `0` or one of `2 ^ 63` or more, which is
-not a `long`, the binary forms `Φ_c` that are not squarefree and search intervals that are not well
-formed (`Ratpoints.IntervalsWF`); without it, instead of the forms that are not squarefree, those
-that the test of the leading zeros and, for the whole box (`Ratpoints.IsFullBox`), the reversal
-check refuse. Comparator certifies the protocol, the membership, the order, the absence of
-duplicates, the three statements under `RATPOINTS_NO_CHECK` and both refusal theorems
-(`comparator/Challenge.lean`).
+the points with `y < 0` under `RATPOINTS_NO_Y` (`Ratpoints.exists_eq_of_findPoints_eq_ok`). By
+Sturm's theorem, the region holds the `x / z` of every point in the search region of the options,
+and lies inside it: the list is that of the points of the specification in the search region
+(`Ratpoints.InRegion`) in the order of `Ratpoints.orderedPoints`, so that it holds exactly these
+points, those with `y ≥ 0` under `RATPOINTS_NO_Y`, each once. Under `RATPOINTS_NO_CHECK` it holds
+triples `(x, 0, z)` of normalized pairs `(x, z)` of height at most `H` in the search region, each
+once, among them those of all the points in it, and the list of the search with `RATPOINTS_NO_CHECK`
+cleared and `RATPOINTS_NO_Y` set, with `y` replaced by `0`, is a sublist of it.
+`Ratpoints.findPoints` refuses exactly the inputs that the program refuses: with the Sturm step on,
+those with fewer than two or more than `Ratpoints.maxDegree + 1` coefficients, the height bound `0`
+or one of `2 ^ 63` or more, which is not a `long`, the binary forms `Φ_c` that are not squarefree
+and search intervals that are not well formed (`Ratpoints.IntervalsWF`); without it, instead of the
+forms that are not squarefree, those that the test of the leading zeros and, for the whole box
+(`Ratpoints.IsFullBox`), the reversal check refuse. Comparator certifies the protocol, the
+membership, the order, the absence of duplicates, the three statements under `RATPOINTS_NO_CHECK`
+and both refusal theorems (`comparator/Challenge.lean`).
 
 ## Main definitions
 
@@ -77,32 +76,29 @@ duplicates, the three statements under `RATPOINTS_NO_CHECK` and both refusal the
 * `Ratpoints.exists_eq_of_findPoints_eq_ok`: without `RATPOINTS_NO_CHECK`, it is the reference of
   the polynomial searched on its search region, mapped back after a reversal, filtered under
   `RATPOINTS_NO_Y`.
-* `Ratpoints.exists_eq_filter_inRegion_of_findPoints_eq_ok`: assuming Sturm's theorem when the
-  Sturm step is on, without `RATPOINTS_NO_CHECK`, the list is that of the reference of the
-  polynomial searched over the denominators of its search up to the largest, mapped back after a
-  reversal, filtered by the search region of the options and under `RATPOINTS_NO_Y`.
-* `Ratpoints.eq_orderedPoints_of_findPoints_eq_ok`: assuming Sturm's theorem when the Sturm step is
-  on, without `RATPOINTS_NO_CHECK`, the list is `Ratpoints.orderedPoints`, filtered under
-  `RATPOINTS_NO_Y` and by the search region.
-* `Ratpoints.perm_filter_bruteForce_of_findPoints_eq_ok`: assuming Sturm's theorem when the Sturm
-  step is on, without `RATPOINTS_NO_CHECK`, the list is a permutation of the reference in the
-  search region, filtered under `RATPOINTS_NO_Y`.
-* `Ratpoints.mem_iff_isPoint_of_findPoints_eq_ok`: assuming Sturm's theorem when the Sturm step is
-  on, without `RATPOINTS_NO_CHECK`, a triple lies in the list exactly when it is a normalized point
-  of height at most `H` in the search region, with `y ≥ 0` under `RATPOINTS_NO_Y`.
-* `Ratpoints.toFinset_eq_filter_points_of_findPoints_eq_ok`: assuming Sturm's theorem when the
-  Sturm step is on, without the options of the output, its set of elements is that of the points in
-  the search region.
-* `Ratpoints.findPoints_sturm_neg_eq_ok`: assuming Sturm's theorem when the Sturm step is on,
-  without `RATPOINTS_NO_CHECK`, the Sturm step changes only the speed.
+* `Ratpoints.exists_eq_filter_inRegion_of_findPoints_eq_ok`: without `RATPOINTS_NO_CHECK`, the list
+  is that of the reference of the polynomial searched over the denominators of its search up to the
+  largest, mapped back after a reversal, filtered by the search region of the options and under
+  `RATPOINTS_NO_Y`.
+* `Ratpoints.eq_orderedPoints_of_findPoints_eq_ok`: without `RATPOINTS_NO_CHECK`, the list is
+  `Ratpoints.orderedPoints`, filtered under `RATPOINTS_NO_Y` and by the search region.
+* `Ratpoints.perm_filter_bruteForce_of_findPoints_eq_ok`: without `RATPOINTS_NO_CHECK`, the list is
+  a permutation of the reference in the search region, filtered under `RATPOINTS_NO_Y`.
+* `Ratpoints.mem_iff_isPoint_of_findPoints_eq_ok`: without `RATPOINTS_NO_CHECK`, a triple lies in
+  the list exactly when it is a normalized point of height at most `H` in the search region, with
+  `y ≥ 0` under `RATPOINTS_NO_Y`.
+* `Ratpoints.toFinset_eq_filter_points_of_findPoints_eq_ok`: without the options of the output, its
+  set of elements is that of the points in the search region.
+* `Ratpoints.findPoints_sturm_neg_eq_ok`: without `RATPOINTS_NO_CHECK`, the Sturm step changes only
+  the speed.
 * `Ratpoints.nodup_of_findPoints_eq_ok`: for every option, the list has no duplicates.
 * `Ratpoints.isNormalizedPair_of_mem_of_findPoints_eq_ok_of_noCheck`,
   `Ratpoints.mem_of_isPoint_of_findPoints_eq_ok_of_noCheck`,
   `Ratpoints.map_sublist_of_findPoints_eq_ok_of_noCheck`: under `RATPOINTS_NO_CHECK`, the list holds
-  triples `(x, 0, z)` of normalized pairs of height at most `H` in the search region, among them,
-  assuming Sturm's theorem when the Sturm step is on, `(x, 0, z)` for every point `(x, y, z)` in it,
-  and the list of the search with `RATPOINTS_NO_CHECK` cleared and `RATPOINTS_NO_Y` set, with `y`
-  replaced by `0`, is a sublist of it.
+  triples `(x, 0, z)` of normalized pairs of height at most `H` in the search region, among them
+  `(x, 0, z)` for every point `(x, y, z)` in it, and the list of the search with
+  `RATPOINTS_NO_CHECK` cleared and `RATPOINTS_NO_Y` set, with `y` replaced by `0`, is a sublist of
+  it.
 * `Ratpoints.exists_findPoints_eq_error_iff_of_sturm_nonneg`: with the Sturm step on,
   `Ratpoints.findPoints` refuses exactly the inputs with fewer than two or more than
   `Ratpoints.maxDegree + 1` coefficients, the height bound `0` or one of `2 ^ 63` or more, the forms
@@ -145,15 +141,15 @@ stand for `Z ^ 2 ∣ Φ_c` and `X ^ 2 ∣ Φ_c` (`Ratpoints.not_squarefree_binar
 intervals is the negation of `Ratpoints.IntervalsWF` (`Ratpoints.run_searchIntervals_eq_none_iff`),
 and after them the Sturm step refuses exactly when the remainder chain of the polynomial searched is
 none (`Ratpoints.run_sturmRegion_eq_error_iff`), that is when `Φ_c` is not squarefree
-(`Ratpoints.Sturm.run_chain_eq_none_iff_of_reversal_eq_ok`). Assuming Sturm's theorem when the Sturm
-step is on, the search region after it holds, of the numerators of the points of a denominator,
-exactly those in the caller's search intervals (`Ratpoints.searchRegion_covers`,
-`Ratpoints.searchRegion_subset`, `Ratpoints.elim_searchRegion_pointsOfDen_filter`), and when it
-returns before the search the polynomial searched has no points at infinity
-(`Ratpoints.elim_searchRegion_pointsOfDen_zero`); the filter by the caller's intervals and the
-denominators from the normalized `bLow` on is the filter by the search region of the options
-(`Ratpoints.inRegion_ite_swapPoint_iff`, `Ratpoints.map_append_flatMap_filter_eq_filter_inRegion`),
-which holds the points at infinity and those of the denominators up to the largest of the search
+(`Ratpoints.Sturm.run_chain_eq_none_iff_of_reversal_eq_ok`). By Sturm's theorem, the search region
+after the Sturm step holds, of the numerators of the points of a denominator, exactly those in the
+caller's search intervals (`Ratpoints.searchRegion_covers`, `Ratpoints.searchRegion_subset`,
+`Ratpoints.elim_searchRegion_pointsOfDen_filter`), and when it returns before the search the
+polynomial searched has no points at infinity (`Ratpoints.elim_searchRegion_pointsOfDen_zero`); the
+filter by the caller's intervals and the denominators from the normalized `bLow` on is the filter by
+the search region of the options (`Ratpoints.inRegion_ite_swapPoint_iff`,
+`Ratpoints.map_append_flatMap_filter_eq_filter_inRegion`), which holds the points at infinity and
+those of the denominators up to the largest of the search
 (`Ratpoints.eq_zero_or_le_toNat_bHigh_normalize_of_inRegion`,
 `Ratpoints.perm_map_append_flatMap_searchDens`). The search without the Sturm step refuses no other
 inputs, so that it returns the same list (`Ratpoints.findPoints_sturm_neg_eq_ok`).
@@ -570,7 +566,7 @@ theorem filter_filter_bruteForce_eq {o : Options} (D : List (WithBotTop ℚ × W
       (eq_zero_or_le_toNat_bHigh_normalize_of_inRegion (by lia) hzH hR)]
   · simp only [decide_eq_false hR, Bool.and_false, Bool.false_and]
 
-/-! ### Assuming Sturm's theorem -/
+/-! ### The points in the search region of the options -/
 
 -- `Option.elim` with `[]` moved inside a filter, a map, an append and a `List.flatMap`.
 private theorem elim_nil_filter_map_append_flatMap {α β γ δ : Type*} (r : Option α) (A : List β)
@@ -594,15 +590,15 @@ theorem elim_searchRegion_pointsOfDen_zero {c : List ℤ} {d H : ℕ} {o : Optio
     exact (Setup.isSquare_eq_false_iff _).mp hs ⟨p.2.1, by rw [← hy, sq]⟩
   · rfl
 
-/-- Assuming Sturm's theorem when the step is on, the points of the denominator `b ≥ 1` of the
-polynomial `c` of degree `0 < d < 2 ^ 57` with the numerators `a` with `a / b` in the search region
-after the Sturm step, none when it returns before the search, are those with `a / b` in the
-caller's search intervals, when there are some (`Ratpoints.searchRegion_covers`,
-`Ratpoints.searchRegion_subset`): on a point, `F(a, b) = y ^ 2 ≥ 0`. -/
+/-- The points of the denominator `b ≥ 1` of the polynomial `c` of degree `0 < d < 2 ^ 57` with the
+numerators `a` with `a / b` in the search region after the Sturm step, none when it returns before
+the search, are those with `a / b` in the caller's search intervals, when there are some
+(`Ratpoints.searchRegion_covers`, `Ratpoints.searchRegion_subset`): on a point,
+`F(a, b) = y ^ 2 ≥ 0`. -/
 theorem elim_searchRegion_pointsOfDen_filter {c : List ℤ} {d H : ℕ} {o : Options}
-    (hS : 0 ≤ o.sturm → SturmTheorem) (hdom : IntervalsWF (domainBits o.domain))
-    (hd : d = degree c) (hd0 : 0 < d) (hd57 : d < 2 ^ 57) (hH : 1 ≤ H) (hH63 : H < 2 ^ 63)
-    (hc : 0 ≤ o.sturm → Id.run (Sturm.chain c d) ≠ none) {b : ℕ} (hb : 0 < b) :
+    (hdom : IntervalsWF (domainBits o.domain)) (hd : d = degree c) (hd0 : 0 < d) (hd57 : d < 2 ^ 57)
+    (hH : 1 ≤ H) (hH63 : H < 2 ^ 63) (hc : 0 ≤ o.sturm → Id.run (Sturm.chain c d) ≠ none)
+    {b : ℕ} (hb : 0 < b) :
     (searchRegion c d H o).elim [] (fun D ↦ pointsOfDen c d b ((numerators H).filter
       fun a : ℤ ↦ decide (InIntervals D (a / b)))) =
       pointsOfDen c d b ((numerators H).filter fun a : ℤ ↦
@@ -613,7 +609,7 @@ theorem elim_searchRegion_pointsOfDen_filter {c : List ℤ} {d H : ℕ} {o : Opt
     obtain ⟨hx', -, -, hy⟩ := mem_pointsOfDen_iff.mp hp
     subst hd
     rw [← BruteForce.degree_eq, horner_scaledCoeffs_mul] at hy
-    exact searchRegion_covers hS hdom rfl hd0 hd57 hH hH63 hc hb
+    exact searchRegion_covers hdom rfl hd0 hd57 hH hH63 hc hb
       (by lia [Int.abs_eq_natAbs p.1, mem_numerators_iff.mp hx']) (hy ▸ sq_nonneg _) hx
   rw [pointsOfDen_filter]
   rcases h : searchRegion c d H o with _ | D
@@ -626,18 +622,16 @@ theorem elim_searchRegion_pointsOfDen_filter {c : List ℤ} {d H : ℕ} {o : Opt
     rw [h, Option.some.injEq] at hD'
     exact hD' ▸ hin
 
-/-- Assuming Sturm's theorem when the Sturm step is on, without `RATPOINTS_NO_CHECK`, for every
-value of the options of the sieve, the list that `Ratpoints.findPoints` returns is the brute-force
-reference of the polynomial `c'` that the reversal check of the normalized options hands
-on, over the candidate `(1, 0)` and the denominators of its search with the numerators `a` with
-`a / b` in the caller's search intervals, when there are some, in this order, mapped back after a
-reversal, without the points with `y < 0` under `RATPOINTS_NO_Y`: the search region after the Sturm
-step holds exactly these numerators of the points (`Ratpoints.exists_eq_of_findPoints_eq_ok`,
-`Ratpoints.elim_searchRegion_pointsOfDen_zero`,
+/-- Without `RATPOINTS_NO_CHECK`, for every value of the options of the sieve, the list that
+`Ratpoints.findPoints` returns is the brute-force reference of the polynomial `c'` that the reversal
+check of the normalized options hands on, over the candidate `(1, 0)` and the denominators of its
+search with the numerators `a` with `a / b` in the caller's search intervals, when there are some,
+in this order, mapped back after a reversal, without the points with `y < 0` under `RATPOINTS_NO_Y`:
+the search region after the Sturm step holds exactly these numerators of the points
+(`Ratpoints.exists_eq_of_findPoints_eq_ok`, `Ratpoints.elim_searchRegion_pointsOfDen_zero`,
 `Ratpoints.elim_searchRegion_pointsOfDen_filter`). -/
 theorem exists_eq_filter_inIntervals_of_findPoints_eq_ok {c : List ℤ} {H : ℕ} {s : SieveOptions}
-    {o : Options} {L : List (ℤ × ℤ × ℤ)} (hS : 0 ≤ o.sturm → SturmTheorem)
-    (h : findPoints c H s o = .ok L) (hc : o.noCheck = false) :
+    {o : Options} {L : List (ℤ × ℤ × ℤ)} (h : findPoints c H s o = .ok L) (hc : o.noCheck = false) :
     ∃ c' rev, Setup.reversal (o.normalize H).reverse c (degree c) = .ok (c', degree c', rev) ∧
       1 ≤ H ∧ L = ((pointsOfDen c' (degree c') 0 [1] ++
         (searchDens c' (degree c') (o.normalize H).bLow.toNat (o.normalize H).bHigh.toNat).flatMap
@@ -649,62 +643,57 @@ theorem exists_eq_filter_inIntervals_of_findPoints_eq_ok {c : List ℤ} {H : ℕ
   rw [elim_nil_filter_map_append_flatMap,
     elim_searchRegion_pointsOfDen_zero hi.intervalsWF hi.chain_ne_none]
   refine congr(List.filter _ (List.map _ (_ ++ $(List.flatMap_congr fun b hb ↦ ?_))))
-  exact elim_searchRegion_pointsOfDen_filter hS hi.intervalsWF rfl hi.degree_pos
+  exact elim_searchRegion_pointsOfDen_filter hi.intervalsWF rfl hi.degree_pos
     (by lia [hi.degree_le, maxDegree_lt_two_pow_57]) hi.one_le hi.lt_two_pow hi.chain_ne_none
     (by lia [o.one_le_toNat_bLow_normalize H,
       le_and_le_of_mem_searchDens (o.one_le_toNat_bLow_normalize H) hb])
 
-/-- Assuming Sturm's theorem when the Sturm step is on, without `RATPOINTS_NO_CHECK`, for every
-value of the options of the sieve, the list that `Ratpoints.findPoints` returns is the brute-force
-reference of the polynomial `c'` that the reversal check of the normalized options hands
-on, over the candidate `(1, 0)` and the denominators of its search from `1` to the normalized
-largest denominator, in this order, mapped back after a reversal, filtered by the search region of
-the options (`Ratpoints.InRegion`) and under `RATPOINTS_NO_Y` by `y ≥ 0`
-(`Ratpoints.map_append_flatMap_filter_eq_filter_inRegion`). -/
+/-- Without `RATPOINTS_NO_CHECK`, for every value of the options of the sieve, the list that
+`Ratpoints.findPoints` returns is the brute-force reference of the polynomial `c'` that the reversal
+check of the normalized options hands on, over the candidate `(1, 0)` and the denominators of its
+search from `1` to the normalized largest denominator, in this order, mapped back after a reversal,
+filtered by the search region of the options (`Ratpoints.InRegion`) and under `RATPOINTS_NO_Y` by
+`y ≥ 0` (`Ratpoints.map_append_flatMap_filter_eq_filter_inRegion`). -/
 theorem exists_eq_filter_inRegion_of_findPoints_eq_ok {c : List ℤ} {H : ℕ} {s : SieveOptions}
-    {o : Options} {L : List (ℤ × ℤ × ℤ)} (hS : 0 ≤ o.sturm → SturmTheorem)
-    (h : findPoints c H s o = .ok L) (hc : o.noCheck = false) :
+    {o : Options} {L : List (ℤ × ℤ × ℤ)} (h : findPoints c H s o = .ok L) (hc : o.noCheck = false) :
     ∃ c' rev, Setup.reversal (o.normalize H).reverse c (degree c) = .ok (c', degree c', rev) ∧
       1 ≤ H ∧ L = ((pointsOfDen c' (degree c') 0 [1] ++
         (searchDens c' (degree c') 1 (o.normalize H).bHigh.toNat).flatMap fun b : ℕ ↦
           pointsOfDen c' (degree c') b (numerators H)).map (if rev then swapPoint else id)).filter
         fun p ↦ (!o.noY || 0 ≤ p.2.1) && InRegion (domainValues o.domain) o.bLow o.bHigh p := by
-  obtain ⟨c', rev, hr, hH, rfl⟩ := exists_eq_filter_inIntervals_of_findPoints_eq_ok hS h hc
+  obtain ⟨c', rev, hr, hH, rfl⟩ := exists_eq_filter_inIntervals_of_findPoints_eq_ok h hc
   have hb (h : rev = true) := isFullBox_of_reversal_normalize_eq_ok (h ▸ hr)
   refine ⟨c', rev, hr, hH, ?_⟩
   rw [searchDens_eq_filter c' _ (o.one_le_toNat_bLow_normalize H),
     map_append_flatMap_filter_eq_filter_inRegion hb hH
       fun b hb' ↦ le_and_le_of_mem_searchDens le_rfl hb', List.filter_filter]
 
-/-- Assuming Sturm's theorem when the Sturm step is on, without `RATPOINTS_NO_CHECK`, for every
-value of the options of the sieve, the list that `Ratpoints.findPoints` returns is a permutation of
-the brute-force reference in the search region of the options (`Ratpoints.InRegion`),
-without the points with `y < 0` under `RATPOINTS_NO_Y`: the search region holds the points at
-infinity and those with a denominator up to the largest of the search
-(`Ratpoints.eq_zero_or_le_toNat_bHigh_normalize_of_inRegion`), whose points the search gives
+/-- Without `RATPOINTS_NO_CHECK`, for every value of the options of the sieve, the list that
+`Ratpoints.findPoints` returns is a permutation of the brute-force reference in the search region of
+the options (`Ratpoints.InRegion`), without the points with `y < 0` under `RATPOINTS_NO_Y`: the
+search region holds the points at infinity and those with a denominator up to the largest of the
+search (`Ratpoints.eq_zero_or_le_toNat_bHigh_normalize_of_inRegion`), whose points the search gives
 (`Ratpoints.perm_map_append_flatMap_searchDens`). -/
 theorem perm_filter_bruteForce_of_findPoints_eq_ok {c : List ℤ} {H : ℕ} {s : SieveOptions}
-    {o : Options} {L : List (ℤ × ℤ × ℤ)} (hS : 0 ≤ o.sturm → SturmTheorem)
-    (h : findPoints c H s o = .ok L) (hc : o.noCheck = false) :
+    {o : Options} {L : List (ℤ × ℤ × ℤ)} (h : findPoints c H s o = .ok L) (hc : o.noCheck = false) :
     L.Perm ((bruteForce c H).filter fun p ↦ (!o.noY || 0 ≤ p.2.1) &&
       InRegion (domainValues o.domain) o.bLow o.bHigh p) := by
-  obtain ⟨c', rev, hr, hH, rfl⟩ := exists_eq_filter_inRegion_of_findPoints_eq_ok hS h hc
+  obtain ⟨c', rev, hr, hH, rfl⟩ := exists_eq_filter_inRegion_of_findPoints_eq_ok h hc
   exact ((perm_map_append_flatMap_searchDens hr hH).filter _).trans
     (.of_eq (filter_filter_bruteForce_eq _ c H _))
 
-/-- Assuming Sturm's theorem when the Sturm step is on, without `RATPOINTS_NO_CHECK`, for every
-value of the options of the sieve, the list that `Ratpoints.findPoints` returns is
-`Ratpoints.orderedPoints` for the switch of the reversal of the normalized options and the
-largest denominator of the search (`Ratpoints.denominatorBound`), the points in the order of the
-specification, those in the search region of the options (`Ratpoints.InRegion`), without those with
-`y < 0` under `RATPOINTS_NO_Y`; comparator certifies this (`comparator/Challenge.lean`). -/
+/-- Without `RATPOINTS_NO_CHECK`, for every value of the options of the sieve, the list that
+`Ratpoints.findPoints` returns is `Ratpoints.orderedPoints` for the switch of the reversal of the
+normalized options and the largest denominator of the search (`Ratpoints.denominatorBound`), the
+points in the order of the specification, those in the search region of the options
+(`Ratpoints.InRegion`), without those with `y < 0` under `RATPOINTS_NO_Y`; comparator certifies this
+(`comparator/Challenge.lean`). -/
 theorem eq_orderedPoints_of_findPoints_eq_ok {c : List ℤ} {H : ℕ} {s : SieveOptions} {o : Options}
-    {L : List (ℤ × ℤ × ℤ)} (hS : 0 ≤ o.sturm → SturmTheorem)
-    (h : findPoints c H s o = .ok L) (hc : o.noCheck = false) :
+    {L : List (ℤ × ℤ × ℤ)} (h : findPoints c H s o = .ok L) (hc : o.noCheck = false) :
     L = (orderedPoints maxDivisors (o.reverse && IsFullBox o.domain o.bLow o.bHigh H) c H
         (denominatorBound o.bHigh H)).filter fun p ↦ (!o.noY || 0 ≤ p.2.1) &&
       InRegion (domainValues o.domain) o.bLow o.bHigh p := by
-  obtain ⟨c', rev, hr, hH, rfl⟩ := exists_eq_filter_inRegion_of_findPoints_eq_ok hS h hc
+  obtain ⟨c', rev, hr, hH, rfl⟩ := exists_eq_filter_inRegion_of_findPoints_eq_ok h hc
   have hB := o.toNat_bHigh_normalize_le H
   rw [orderedPoints, searchedPoly_eq_of_reversal_eq_ok (o.reverse_normalize H ▸ hr),
     ← o.toNat_bHigh_normalize H]
@@ -730,17 +719,16 @@ theorem nodup_map_bruteForce_of_reversal_eq_ok {allow rev : Bool} {c c' : List �
 
 /-! ### The main theorems -/
 
-/-- Assuming Sturm's theorem when the Sturm step is on, without `RATPOINTS_NO_CHECK`, for every
-value of the options of the sieve and the other options, a triple lies in the list that
-`Ratpoints.findPoints` returns exactly when it is a normalized point of height at most `H`
-in the search region of the options (`Ratpoints.InRegion`), with `y ≥ 0` under `RATPOINTS_NO_Y`;
-comparator certifies this (`comparator/Challenge.lean`). -/
+/-- Without `RATPOINTS_NO_CHECK`, for every value of the options of the sieve and the other options,
+a triple lies in the list that `Ratpoints.findPoints` returns exactly when it is a normalized point
+of height at most `H` in the search region of the options (`Ratpoints.InRegion`), with `y ≥ 0` under
+`RATPOINTS_NO_Y`; comparator certifies this (`comparator/Challenge.lean`). -/
 theorem mem_iff_isPoint_of_findPoints_eq_ok {c : List ℤ} {H : ℕ} {s : SieveOptions} {o : Options}
-    {L : List (ℤ × ℤ × ℤ)} (hS : 0 ≤ o.sturm → SturmTheorem)
-    (h : findPoints c H s o = .ok L) (hc : o.noCheck = false) {p : ℤ × ℤ × ℤ} :
+    {L : List (ℤ × ℤ × ℤ)} (h : findPoints c H s o = .ok L) (hc : o.noCheck = false)
+    {p : ℤ × ℤ × ℤ} :
     p ∈ L ↔ IsPoint c H p ∧ (o.noY = true → 0 ≤ p.2.1) ∧
       InRegion (domainValues o.domain) o.bLow o.bHigh p := by
-  rw [(perm_filter_bruteForce_of_findPoints_eq_ok hS h hc).mem_iff, List.mem_filter,
+  rw [(perm_filter_bruteForce_of_findPoints_eq_ok h hc).mem_iff, List.mem_filter,
     mem_bruteForce_iff]
   cases o.noY <;> simp
 
@@ -769,14 +757,13 @@ theorem nodup_of_findPoints_eq_ok {c : List ℤ} {H : ℕ} {s : SieveOptions} {o
           (nodup_map_bruteForce_of_reversal_eq_ok hi.reversal_eq H))
   · exact nodup_searchList_of_noCheck hi.one_le hbL (o.toNat_bHigh_normalize_le H) D S rfl
 
-/-- Assuming Sturm's theorem when the Sturm step is on, without the options of the output, the set
-of the elements of the list that `Ratpoints.findPoints` returns is the set of the points in the
-search region of the options. -/
+/-- Without the options of the output, the set of the elements of the list that
+`Ratpoints.findPoints` returns is the set of the points in the search region of the options. -/
 theorem toFinset_eq_filter_points_of_findPoints_eq_ok {c : List ℤ} {H : ℕ} {s : SieveOptions}
-    {o : Options} {L : List (ℤ × ℤ × ℤ)} (hS : 0 ≤ o.sturm → SturmTheorem)
-    (h : findPoints c H s o = .ok L) (hc : o.noCheck = false) (hy : o.noY = false) :
+    {o : Options} {L : List (ℤ × ℤ × ℤ)} (h : findPoints c H s o = .ok L) (hc : o.noCheck = false)
+    (hy : o.noY = false) :
     L.toFinset = (points c H).filter (InRegion (domainValues o.domain) o.bLow o.bHigh) := by
-  rw [List.toFinset_eq_of_perm _ _ (perm_filter_bruteForce_of_findPoints_eq_ok hS h hc),
+  rw [List.toFinset_eq_of_perm _ _ (perm_filter_bruteForce_of_findPoints_eq_ok h hc),
     List.toFinset_filter, toFinset_bruteForce]
   simp [hy]
 
@@ -830,20 +817,19 @@ theorem map_sublist_of_findPoints_eq_ok_of_noCheck {c : List ℤ} {H : ℕ} {s :
   · exact List.Sublist.slnil
   · exact map_searchList_sublist c' H _ _ D S rev o.noY
 
-/-- Assuming Sturm's theorem when the Sturm step is on, under `RATPOINTS_NO_CHECK`, for every value
-of the options of the sieve, the list that `Ratpoints.findPoints` returns has the triple `(x, 0, z)`
-of every normalized point `(x, y, z)` of height at most `H` in the search region of the options: the
-point `(x, |y|, z)` is in the list of the search with `RATPOINTS_NO_CHECK` cleared and
-`RATPOINTS_NO_Y` set (`Ratpoints.map_sublist_of_findPoints_eq_ok_of_noCheck`); comparator certifies
-this (`comparator/Challenge.lean`). -/
+/-- Under `RATPOINTS_NO_CHECK`, for every value of the options of the sieve, the list that
+`Ratpoints.findPoints` returns has the triple `(x, 0, z)` of every normalized point `(x, y, z)` of
+height at most `H` in the search region of the options: the point `(x, |y|, z)` is in the list of
+the search with `RATPOINTS_NO_CHECK` cleared and `RATPOINTS_NO_Y` set
+(`Ratpoints.map_sublist_of_findPoints_eq_ok_of_noCheck`); comparator certifies this
+(`comparator/Challenge.lean`). -/
 theorem mem_of_isPoint_of_findPoints_eq_ok_of_noCheck {c : List ℤ} {H : ℕ} {s : SieveOptions}
-    {o : Options} {L : List (ℤ × ℤ × ℤ)} (hS : 0 ≤ o.sturm → SturmTheorem)
-    (h : findPoints c H s o = .ok L) (hc : o.noCheck = true) {p : ℤ × ℤ × ℤ}
-    (hp : IsPoint c H p) (hr : InRegion (domainValues o.domain) o.bLow o.bHigh p) :
+    {o : Options} {L : List (ℤ × ℤ × ℤ)} (h : findPoints c H s o = .ok L) (hc : o.noCheck = true)
+    {p : ℤ × ℤ × ℤ} (hp : IsPoint c H p) (hr : InRegion (domainValues o.domain) o.bLow o.bHigh p) :
     (p.1, 0, p.2.2) ∈ L := by
   obtain ⟨c', rev, S, -, -, -, hall⟩ := exists_searchList_of_findPoints_eq_ok h
   have hp' := (mem_iff_isPoint_of_findPoints_eq_ok (o := { o with noCheck := false, noY := true })
-    hS (hall false true) rfl (p := (p.1, |p.2.1|, p.2.2))).mpr
+    (hall false true) rfl (p := (p.1, |p.2.1|, p.2.2))).mpr
       ⟨⟨(sq_abs _).trans hp.1, hp.2⟩, fun _ ↦ abs_nonneg _, hr⟩
   exact (map_sublist_of_findPoints_eq_ok_of_noCheck h hc (hall false true)).subset
     (List.mem_map.mpr ⟨_, hp', rfl⟩)
@@ -942,17 +928,15 @@ private theorem exists_findPoints_eq_error_of_sturm_neg {c : List ℤ} {H : ℕ}
     have h2 := not_squarefree_binaryFormPoly_of_getD_zero (c := c)
     exact (exists_findPoints_eq_error_iff_of_sturm_nonneg hs).mpr (by tauto)
 
-/-- Assuming Sturm's theorem when the Sturm step is on, without `RATPOINTS_NO_CHECK`, the Sturm step
-changes only the speed of the search: the search without it returns the same list. -/
+/-- Without `RATPOINTS_NO_CHECK`, the Sturm step changes only the speed of the search: the search
+without it returns the same list. -/
 theorem findPoints_sturm_neg_eq_ok {c : List ℤ} {H : ℕ} {s : SieveOptions} {o : Options}
-    {L : List (ℤ × ℤ × ℤ)} (hS : 0 ≤ o.sturm → SturmTheorem)
-    (hc : o.noCheck = false) (h : findPoints c H s o = .ok L) :
+    {L : List (ℤ × ℤ × ℤ)} (hc : o.noCheck = false) (h : findPoints c H s o = .ok L) :
     findPoints c H s { o with sturm := -1 } = .ok L := by
   rcases h' : findPoints c H s { o with sturm := -1 } with e | L'
   · obtain ⟨e', he'⟩ := exists_findPoints_eq_error_of_sturm_neg ⟨e, h'⟩
     simp [he'] at h
-  · rw [eq_orderedPoints_of_findPoints_eq_ok (fun h ↦ absurd h (by simp)) h' hc,
-      eq_orderedPoints_of_findPoints_eq_ok hS h hc]
+  · rw [eq_orderedPoints_of_findPoints_eq_ok h' hc, eq_orderedPoints_of_findPoints_eq_ok h hc]
 
 /-! ### The axioms of the main theorems -/
 

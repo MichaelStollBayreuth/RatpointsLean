@@ -236,8 +236,8 @@ noncomputable abbrev chainPoly (c : List ℤ) (d : ℕ) : ℝ[X] :=
   (poly (c.take (d + 1))).map (Rat.castHom ℝ)
 
 /-- The real polynomials of the rows of a chain whose last row is constant are entrywise positive
-multiples of the entries of the Sturm sequence of `f` and `f'` over `ℝ`, the sequence of
-`Ratpoints.SturmTheorem`. -/
+multiples of the entries of the Sturm sequence of `f` and `f'` over `ℝ`, the sequence of Sturm's
+theorem (`Polynomial.card_roots_Ioc_eq_sturmSignVariations_sub`). -/
 theorem IsChain.forall₂_posAssoc_sturmSeq_map {c : List ℤ} {d : ℕ} {ch : Array (Array ℤ)}
     (h : IsChain c d ch) (h1 : ch.back!.size = 1) :
     List.Forall₂ PosAssoc ((rowPolys ch).map (map (Rat.castHom ℝ)))

@@ -1,16 +1,16 @@
 \chapter{The specification}\label{chap:spec}
 
 This chapter states what the main theorems of Chapter~\ref{chap:theorems} speak about: the binary
-form of a coefficient list, the points of bounded height on the curve, the search region, Sturm's
-theorem as a proposition and the order in which \ratpoints{} finds the points; and, from the model, the
-interface of a search (its options, its refusals and what it gives back), the reference of the
-delivery of the points to a callback, and the brute-force reference. The specification proper is
-the four files \verb|Basic.lean|, \verb|Region.lean|, \verb|Sturm.lean| and \verb|Order.lean| in
-\verb|Ratpoints/Spec|, which use Mathlib and nothing of the model, so that they can be read on their
-own. The comparator challenge restates their definitions verbatim, all but the finite set of the
-points (Section~\ref{sec:specBruteForce}), and imports the interface and the two references from the
-model, which uses no Mathlib, as it imports the search itself; Section~\ref{sec:comparator} says
-what one has to read.
+form of a coefficient list, the points of bounded height on the curve, the search region and the
+order in which \ratpoints{} finds the points; and, from the model, the interface of a search (its
+options, its refusals and what it gives back), the reference of the delivery of the points to a
+callback, and the brute-force reference. The specification proper is the three files
+\verb|Basic.lean|, \verb|Region.lean| and \verb|Order.lean| in \verb|Ratpoints/Spec|, which use
+Mathlib and nothing of the model, so that they can be read on their own. The comparator challenge
+restates their definitions verbatim, all but the finite set of the points
+(Section~\ref{sec:specBruteForce}), and imports the interface and the two references from the model,
+which uses no Mathlib, as it imports the search itself; Section~\ref{sec:comparator} says what one
+has to read.
 
 The specification is the one part whose correctness no proof can check. So wherever there was a
 choice, it copies what the C code computes, and each of its clauses is compared below with
@@ -195,33 +195,12 @@ is refused.
   the whole box (\csource{find_points.c}{4827}{4828}; Chapter~\ref{chap:region}).
 \end{remark}
 
-\begin{definition}[Sturm's theorem]\label{def:sturmTheorem}
-  \lean{Ratpoints.SturmTheorem}\leanok
-  The proposition that for every squarefree real polynomial~$p$ and all reals $a \le b$
-  \[
-    \#\{t \in \mathbb{R} : a < t \le b,\ p(t) = 0\} + V_p(b) = V_p(a)\,,
-  \]
-  where $V_p(t)$ is the number of sign changes (\verb|List.signVariations|) of the values at~$t$ of
-  the Sturm sequence of~$p$ and its derivative (\verb|Polynomial.sturmSeq p (derivative p)|), and
-  the number of roots is \verb|Set.ncard|.
-\end{definition}
-
-The Sturm step of \ratpoints{} narrows the search intervals to those on which~$f$ may take a value
-$\ge 0$ (Chapter~\ref{chap:region}); that it keeps every point rests on Sturm's theorem, which
-Mathlib does not have, though it has the Sturm sequence and the sign changes of a list. The form for
-$(a, b]$ is the one that the bisection of the step needs, as it evaluates the sequence at midpoints
-that may be roots of~$f$. The three certified statements that need it (membership, the order and the
-coverage when the exact check is off) take the hypothesis $0 \le \mathrm{sturm} \to
-\mathrm{SturmTheorem}$, so that they hold outright with the Sturm step off. It is a hypothesis, not
-an axiom; a proof of the theorem would discharge it without changing a statement.
-
 \section{The order of \ratpoints{}}\label{sec:specOrder}
 
 The file \verb|Order.lean| defines the list of the points in the order in which \ratpoints{} finds
 them, in terms of the polynomial, and the order theorem (Theorem~\ref{thm:order}) says that a search
-with the exact check on returns this list, filtered by~$\mathrm{noY}$ and the search region,
-assuming Sturm's theorem when the Sturm step is on. It uses the prime factors of a number
-(\verb|Nat.primeFactorsList|, in increasing order with multiplicity).
+with the exact check on returns this list, filtered by~$\mathrm{noY}$ and the search region. It uses
+the prime factors of a number (\verb|Nat.primeFactorsList|, in increasing order with multiplicity).
 
 \begin{definition}[The points in the order of \ratpoints{}]\label{def:orderedPoints}
   \uses{def:binaryForm, def:IsPoint}

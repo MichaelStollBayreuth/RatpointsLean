@@ -5,8 +5,9 @@ Authors: Michael Stoll
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.Sturm.Sequence
+public import Mathlib.Algebra.Squarefree.Basic
 public import Ratpoints.Mathlib.Analysis.Polynomial.Order
-public import Ratpoints.Spec.Sturm
 
 import Ratpoints.Mathlib.Analysis.Polynomial.Sturm
 import Ratpoints.Mathlib.FieldTheory.Perfect
@@ -15,18 +16,18 @@ import Ratpoints.Mathlib.Topology.Algebra.Order.Polynomial
 /-!
 # What Sturm's theorem says about an interval
 
-The consequences of Sturm's theorem (`Ratpoints.SturmTheorem`) for an interval with ends that may be
-infinite, which the bisection of the Sturm step relies on: the counts of the Sturm sequence at the
-ends (`Ratpoints.vLeft`, `Ratpoints.vRight`: `V(l)` at the lower end, `V(r)` plus `1` at a root `r`
-at the upper end, `V(∓∞)` at the ends at infinity) agree exactly when the squarefree polynomial `F`
-has no root strictly between them (`Ratpoints.vLeft_eq_vRight_iff`); then, when `F` is negative just
-inside the lower end, it is negative between the ends and just inside the upper end
-(`Ratpoints.eval_neg_of_vLeft_eq_vRight`); when the counts differ, or `F` is positive just inside
-the lower end, `F` is positive somewhere between the ends (`Ratpoints.exists_inside_eval_pos`); and
-equal counts at `∓∞` leave no root at all, so that `F` is negative everywhere when it is negative at
-`0` (`Ratpoints.eval_neg_of_vBot_eq_vTop`). Infinite ends are replaced by points far out, where the
-counts and the signs are those at infinity (`Ratpoints.eventually_atBot_sturm`,
-`Ratpoints.eventually_atTop_sturm`).
+The consequences of Sturm's theorem (`Ratpoints.ncard_add_sturmV_of_le`) for an interval with ends
+that may be infinite, which the bisection of the Sturm step relies on: the counts of the Sturm
+sequence at the ends (`Ratpoints.vLeft`, `Ratpoints.vRight`: `V(l)` at the lower end, `V(r)` plus
+`1` at a root `r` at the upper end, `V(∓∞)` at the ends at infinity) agree exactly when the
+squarefree polynomial `F` has no root strictly between them (`Ratpoints.vLeft_eq_vRight_iff`); then,
+when `F` is negative just inside the lower end, it is negative between the ends and just inside the
+upper end (`Ratpoints.eval_neg_of_vLeft_eq_vRight`); when the counts differ, or `F` is positive just
+inside the lower end, `F` is positive somewhere between the ends
+(`Ratpoints.exists_inside_eval_pos`); and equal counts at `∓∞` leave no root at all, so that `F` is
+negative everywhere when it is negative at `0` (`Ratpoints.eval_neg_of_vBot_eq_vTop`). Infinite ends
+are replaced by points far out, where the counts and the signs are those at infinity
+(`Ratpoints.eventually_atBot_sturm`, `Ratpoints.eventually_atTop_sturm`).
 
 ## Main definitions
 
@@ -38,6 +39,7 @@ counts and the signs are those at infinity (`Ratpoints.eventually_atBot_sturm`,
 
 ## Main statements
 
+* `Ratpoints.ncard_add_sturmV_of_le`: Sturm's theorem in the terms of the counts.
 * `Ratpoints.sturmV_eq_iff`: the counts at finite ends agree exactly when no root lies between.
 * `Ratpoints.vLeft_eq_vRight_iff`: the same for ends that may be infinite.
 * `Ratpoints.eval_neg_of_vLeft_eq_vRight`: an interval that the bisection drops holds no `x` with
@@ -54,8 +56,8 @@ open Polynomial Filter Topology
 
 namespace Ratpoints
 
-/-- The number of sign variations of the Sturm sequence of `F` and `F'` at `x`, the count of
-`Ratpoints.SturmTheorem`. -/
+/-- The number of sign variations of the Sturm sequence of `F` and `F'` at `x`, the count of Sturm's
+theorem (`Ratpoints.ncard_add_sturmV_of_le`). -/
 noncomputable abbrev sturmV (F : ℝ[X]) (x : ℝ) : ℕ :=
   ((sturmSeq F (derivative F)).map (eval x)).signVariations
 
@@ -112,12 +114,24 @@ private theorem setOf_isRoot_eq {F : ℝ[X]} {l r : ℝ} (hlr : l < r)
       fun hx ↦ by rw [hx]; exact ⟨hlr, le_rfl, hr⟩⟩
   · exact fun h1 h2 h3 ↦ h2.lt_or_eq.elim (fun h4 ↦ h x h1 h4 h3) fun h4 ↦ hr (h4 ▸ h3)
 
+/-- Sturm's theorem in the terms of the counts: the number of the roots of the squarefree `F` in
+`(a, b]` and the count at `b` add up to the count at `a`
+(`Polynomial.card_roots_Ioc_eq_sturmSignVariations_sub`). -/
+theorem ncard_add_sturmV_of_le {F : ℝ[X]} (hF : Squarefree F) {a b : ℝ} (hab : a ≤ b) :
+    {x | a < x ∧ x ≤ b ∧ F.IsRoot x}.ncard + sturmV F b = sturmV F a := by
+  have h := card_roots_Ioc_eq_sturmSignVariations_sub hF hab
+  simp only [sturmSignVariations, ← List.map_map, List.signVariations_map_sign] at h
+  have hs : {x | a < x ∧ x ≤ b ∧ F.IsRoot x} = {x ∈ F.roots.toFinset | x ∈ Set.Ioc a b} := by
+    grind [hF.ne_zero, mem_roots]
+  rw [hs, Set.ncard_coe_finset]
+  lia
+
 /-- By Sturm's theorem, the counts `V(l)` and `V(r)`, plus `1` at a root `r`, agree exactly when
 `F` has no root in `(l, r)`, for `l < r`. -/
-theorem sturmV_eq_iff (hS : SturmTheorem) {F : ℝ[X]} (hF : Squarefree F) {l r : ℝ} (hlr : l < r) :
+theorem sturmV_eq_iff {F : ℝ[X]} (hF : Squarefree F) {l r : ℝ} (hlr : l < r) :
     sturmV F l = sturmV F r + (if F.IsRoot r then 1 else 0) ↔
       ∀ x, l < x → x < r → ¬ F.IsRoot x := by
-  have hS' := hS F hF l r hlr.le
+  have hS := ncard_add_sturmV_of_le hF hlr.le
   refine ⟨fun h x hlx hxr hx ↦ ?_, fun h ↦ ?_⟩
   · have hfin : {x | l < x ∧ x ≤ r ∧ F.IsRoot x}.Finite :=
       (finite_setOfPred_isRoot hF.ne_zero).subset fun y hy ↦ hy.2.2
@@ -129,8 +143,8 @@ theorem sturmV_eq_iff (hS : SturmTheorem) {F : ℝ[X]} (hF : Squarefree F) {l r 
     · have h1 := Set.ncard_le_ncard (s := {x}) (by simpa using ⟨hlx, hxr.le, hx⟩) hfin
       simp only [Set.ncard_singleton, hr, ↓reduceIte] at h1 h
       lia
-  · rw [setOf_isRoot_eq hlr h] at hS'
-    split_ifs at hS' ⊢ <;> simp at hS' <;> lia
+  · rw [setOf_isRoot_eq hlr h] at hS
+    split_ifs at hS ⊢ <;> simp at hS <;> lia
 
 /-- Far left, the count is `V(-∞)`, `F` has no root, and the sign of `F` is that at `-∞`. -/
 theorem eventually_atBot_sturm {F : ℝ[X]} (hF : F ≠ 0) :
@@ -198,18 +212,18 @@ theorem eventually_inside {l r : Option ℝ} {x : ℝ} (hx : Inside l r x) :
 
 /-- By Sturm's theorem, the counts at the ends of an interval agree exactly when `F` has no root
 strictly between them. -/
-theorem vLeft_eq_vRight_iff (hS : SturmTheorem) {F : ℝ[X]} (hF : Squarefree F) {l r : Option ℝ}
+theorem vLeft_eq_vRight_iff {F : ℝ[X]} (hF : Squarefree F) {l r : Option ℝ}
     (hlr : ∀ a ∈ l, ∀ b ∈ r, a < b) :
     vLeft F l = vRight F r ↔ ∀ x, Inside l r x → ¬ F.IsRoot x := by
   refine ⟨fun h x hx ↦ ?_, fun h ↦ ?_⟩
   · obtain ⟨l', hl', -, hvl, -⟩ := exists_lt_sturmV_eq_vLeft hF.ne_zero hx.1
     obtain ⟨r', hr', -, hvr, -⟩ := exists_gt_sturmV_add_eq_vRight hF.ne_zero hx.2
-    exact (sturmV_eq_iff hS hF (hl'.trans hr')).mp (by rw [hvl, h, hvr]) x hl' hr'
+    exact (sturmV_eq_iff hF (hl'.trans hr')).mp (by rw [hvl, h, hvr]) x hl' hr'
   · obtain ⟨x, hx⟩ := exists_inside hlr
     obtain ⟨l', hl', hle, hvl, -⟩ := exists_lt_sturmV_eq_vLeft hF.ne_zero hx.1
     obtain ⟨r', hr', hre, hvr, -⟩ := exists_gt_sturmV_add_eq_vRight hF.ne_zero hx.2
     rw [← hvl, ← hvr]
-    exact (sturmV_eq_iff hS hF (hl'.trans hr')).mpr fun y h1 h2 ↦ h y
+    exact (sturmV_eq_iff hF (hl'.trans hr')).mpr fun y h1 h2 ↦ h y
       ⟨fun a ha ↦ hle a ha ▸ h1, fun b hb ↦ hre b hb ▸ h2⟩
 
 /-- The sign of a squarefree `F` just inside a lower end is not zero. -/
@@ -225,10 +239,10 @@ theorem sgnLeftEnd_ne_zero {F : ℝ[X]} (hF : Squarefree F) (l : Option ℝ) : s
 /-- By Sturm's theorem, when the counts at the ends of an interval agree and `F` is negative just
 inside its lower end, `F` is negative between the ends and just inside the upper end: the interval
 holds no `x` with `F(x) ≥ 0`. -/
-theorem eval_neg_of_vLeft_eq_vRight (hS : SturmTheorem) {F : ℝ[X]} (hF : Squarefree F)
-    {l r : Option ℝ} (hlr : ∀ a ∈ l, ∀ b ∈ r, a < b) (h : vLeft F l = vRight F r)
+theorem eval_neg_of_vLeft_eq_vRight {F : ℝ[X]} (hF : Squarefree F) {l r : Option ℝ}
+    (hlr : ∀ a ∈ l, ∀ b ∈ r, a < b) (h : vLeft F l = vRight F r)
     (hs : sgnLeftEnd F l = -1) : (∀ x, Inside l r x → F.eval x < 0) ∧ sgnRightEnd F r = -1 := by
-  have hroot := (vLeft_eq_vRight_iff hS hF hlr).mp h
+  have hroot := (vLeft_eq_vRight_iff hF hlr).mp h
   have key (x : ℝ) (hx : Inside l r x) : F.eval x < 0 := by
     obtain ⟨l', hl', hle, -, hsl⟩ := exists_lt_sturmV_eq_vLeft hF.ne_zero hx.1
     obtain ⟨r', hr', hre, -, -⟩ := exists_gt_sturmV_add_eq_vRight hF.ne_zero hx.2
@@ -247,9 +261,9 @@ theorem eval_neg_of_vLeft_eq_vRight (hS : SturmTheorem) {F : ℝ[X]} (hF : Squar
 
 /-- By Sturm's theorem, a squarefree real polynomial with equal counts at `∓∞` has no real root,
 so that it is negative everywhere when it is negative at `0`. -/
-theorem eval_neg_of_vBot_eq_vTop (hS : SturmTheorem) {F : ℝ[X]} (hF : Squarefree F)
-    (h : vBot F = vTop F) (h0 : F.eval 0 < 0) (x : ℝ) : F.eval x < 0 := by
-  have hroot := (vLeft_eq_vRight_iff hS hF (l := none) (r := none) (by simp)).mp h
+theorem eval_neg_of_vBot_eq_vTop {F : ℝ[X]} (hF : Squarefree F) (h : vBot F = vTop F)
+    (h0 : F.eval 0 < 0) (x : ℝ) : F.eval x < 0 := by
+  have hroot := (vLeft_eq_vRight_iff hF (l := none) (r := none) (by simp)).mp h
   have hx0 (y : ℝ) : F.eval y ≠ 0 := hroot y (by simp [Inside])
   by_contra! hx
   have hx' := lt_of_le_of_ne hx (hx0 x).symm
@@ -279,13 +293,13 @@ theorem exists_inside_eval_pos_of_isRoot {F : ℝ[X]} (hF : Squarefree F) {l r :
 /-- By Sturm's theorem, `F` is positive at some point between the ends of an interval when the
 counts at its ends differ, so that a root lies between them, or when `F` is positive just inside
 its lower end. -/
-theorem exists_inside_eval_pos (hS : SturmTheorem) {F : ℝ[X]} (hF : Squarefree F)
-    {l r : Option ℝ} (hlr : ∀ a ∈ l, ∀ b ∈ r, a < b)
+theorem exists_inside_eval_pos {F : ℝ[X]} (hF : Squarefree F) {l r : Option ℝ}
+    (hlr : ∀ a ∈ l, ∀ b ∈ r, a < b)
     (h : vLeft F l ≠ vRight F r ∨ sgnLeftEnd F l = 1) : ∃ x, Inside l r x ∧ 0 < F.eval x := by
   rcases h with h | h
   · obtain ⟨z, hz, hz0⟩ : ∃ z, Inside l r z ∧ F.IsRoot z := by
       by_contra! h'
-      exact h ((vLeft_eq_vRight_iff hS hF hlr).mpr h')
+      exact h ((vLeft_eq_vRight_iff hF hlr).mpr h')
     exact exists_inside_eval_pos_of_isRoot hF hz hz0
   · obtain ⟨x, hx⟩ := exists_inside hlr
     obtain ⟨l', hl', hle, -, hsl⟩ := exists_lt_sturmV_eq_vLeft hF.ne_zero hx.1

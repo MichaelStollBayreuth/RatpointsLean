@@ -30,10 +30,9 @@ The specification says what `ratpoints` computes. For a list `c` of integer coef
 height bound `H`, the points are the triples `(x, y, z)` with `y² = F(x, z)`, where `F` is the
 binary form of `c` of even degree, normalized as `ratpoints` prints them (`gcd(x, z) = 1`, and
 `z > 0` or `(x, z) = (1, 0)`), of height at most `H` (`|x| ≤ H` and `z ≤ H`), with both signs of
-`y`. The specification also gives the order in which `ratpoints` finds the points; the search region
-that the caller may give, made of search intervals whose ends are doubles, read by their values, and
-a range of the denominators; and Sturm's theorem, as a proposition that the theorems on the Sturm
-step assume, since Mathlib does not have it (yet).
+`y`. The specification also gives the order in which `ratpoints` finds the points, and the search
+region that the caller may give, made of search intervals whose ends are doubles, read by their
+values, and a range of the denominators.
 
 For every coefficient list, height bound, options of the search and options of the sieve, with no
 hypothesis on the latter (from them and from the curve the search chooses its moduli, as `ratpoints`
@@ -45,11 +44,10 @@ does), the search `Ratpoints.findPoints`
   the Sturm step off, exactly what `ratpoints` refuses under `-s`;
 - returns otherwise, with the exact check on, exactly the points of height at most `H` in the
   search region, of each pair `(x, ±y, z)` only the one with `y ≥ 0` under `RATPOINTS_NO_Y`, each
-  once, in the order in which `ratpoints` finds them, assuming Sturm's theorem when the Sturm step
-  is on (a hypothesis, not an axiom);
+  once, in the order in which `ratpoints` finds them;
 - returns, with the exact check off (`RATPOINTS_NO_CHECK`), triples `(x, 0, z)` of normalized pairs
-  of height at most `H` in the search region, each once, among them those of all the points in it
-  (assuming Sturm's theorem when the Sturm step is on), in the order of the search with the check;
+  of height at most `H` in the search region, each once, among them those of all the points in it,
+  in the order of the search with the check;
 - delivers the points to the callback of the caller as `find_points` does: the search with a
   callback, `Ratpoints.findPointsWith`, gives the data and the count of the delivery of the list of
   `findPoints` to the callback (`Ratpoints.Delivery.deliver`, a fold of a few lines), up to and
@@ -57,11 +55,11 @@ does), the search `Ratpoints.findPoints`
 
 The brute-force reference `Ratpoints.bruteForce` lists exactly the points, each once; the fast
 search `Ratpoints.FastMask.fastPoints` of `ratpoints-lean` lists, for every range of the
-denominators, only points, each once, and all of them assuming Sturm's theorem. These thirteen
-statements are certified by Comparator: `lake comparator --paranoid` accepted them on 2026-12-23
-(`comparator/README.md`). Also proved, but not certified: what `ratpoints-model` prints
-(`Ratpoints.Cli.run_eq_of_findPointsWith_eq_ok`); that the Sturm step keeps every point, under
-Sturm's theorem, so that with the exact check on its depth does not change the output
+denominators, exactly the points in it, each once. These thirteen statements are certified by
+Comparator: `lake comparator --paranoid` accepted them on 2026-12-23 (`comparator/README.md`). Also
+proved, but not certified: what `ratpoints-model` prints
+(`Ratpoints.Cli.run_eq_of_findPointsWith_eq_ok`); that the Sturm step keeps every point, by Sturm's
+theorem, so that with the exact check on its depth does not change the output
 (`Ratpoints.findPoints_sturm_neg_eq_ok`); and that the blocks of the loop over the denominators,
 sifted apart and delivered in their order, give what the run delivers
 (`Ratpoints.Sieve.run_deliverSlots_eq_fst_run_sieveRun`). The threads of `ratpoints`, which the
@@ -77,12 +75,10 @@ the reference of the delivery, of which the protocol speaks; the fact that the e
 `ratpoints-model` and `ratpoints-lean` run the model and the fast search, and for `ratpoints-lean`
 that the C code of the two primitives on bit masks (`Ratpoints/Fast/Mask.lean`) computes their
 Lean reference definitions on a 64-bit platform, which `lake exe masktest` checks but no proof
-covers; Lean's kernel and Comparator; and, in the statements with the Sturm step on and in the
-membership statement of the fast search, Sturm's theorem. The search chooses
-its moduli by the cost model of `ratpoints`, in doubles, which the model computes as Lean's
-`Float`, with the `log` and `pow` of the C library of the platform, as `ratpoints` does; no proof
-reads the value of a double, so the theorems hold for every choice of the moduli that the search
-makes.
+covers; and Lean's kernel and Comparator. The search chooses its moduli by the cost model of
+`ratpoints`, in doubles, which the model computes as Lean's `Float`, with the `log` and `pow` of the
+C library of the platform, as `ratpoints` does; no proof reads the value of a double, so the
+theorems hold for every choice of the moduli that the search makes.
 
 Lean has no semantics of C, so the link between the model and the C code is not a proof. Every line
 of code of the C files is recorded, with the Lean declarations that model it or the reason why the
@@ -108,7 +104,7 @@ by `decide`, which its module docstring lists (`scripts/constants_check.py` chec
 |---|---|---|
 | `Ratpoints/Model` | the executable model as plain code, one definition per component of the C code; no Mathlib, no contracts, no experimental options | Lean core, `Std` |
 | `Ratpoints/Fast` | the fast search of `ratpoints-lean`, not a model of the C code, and the program; plain code like the model, except for the C code of two primitives on bit masks in `Ratpoints/Fast/Mask.lean` | Lean core, `Std`, the model |
-| `Ratpoints/Spec` | the specification: the binary form, the normalized points of height at most `H`, their order in the output of `ratpoints`, the value of a double of the C code from its bits, the search intervals that `ratpoints` accepts, the points in the search region and Sturm's theorem as a proposition | Mathlib |
+| `Ratpoints/Spec` | the specification: the binary form, the normalized points of height at most `H`, their order in the output of `ratpoints`, the value of a double of the C code from its bits, the search intervals that `ratpoints` accepts and the points in the search region | Mathlib |
 | `Ratpoints/Proof` | the contract of each component as a theorem, the main theorems, and the lemmas that Lean core lacks, on vectors, arrays, lists, ranges, natural numbers, integers, characters and strings (`Ratpoints/Proof/Containers.lean`) and on words (`Ratpoints/Proof/Bits.lean`), and the tactic `vc_simp` that the proofs by `vcgen` share (`Ratpoints/Proof/VCSimp.lean`) | Mathlib, the specification, the model, the candidates for Mathlib |
 | `Ratpoints/Mathlib` | statements of general interest, as candidates for Mathlib | Mathlib |
 | `comparator/` | the specification restated, and the main theorems with `sorry`, for [Comparator](https://github.com/leanprover/comparator); their proofs by the library | Mathlib, the model and the fast search (the challenge); the library (the solution) |
@@ -191,12 +187,11 @@ a block before the next block, as the first stage of `ratpoints` does; and the n
 mask. Their Lean bodies are reference definitions, which the proofs use; `lake exe masktest`
 compares the C code with them on two and a half million cases, in CI.
 `Ratpoints.FastMask.mem_fastPoints_iff` and `Ratpoints.FastMask.nodup_fastPoints`
-(`Ratpoints/Proof/FastMask.lean`) prove that the list holds exactly the points of height at most
-`H` with their denominator in the range, assuming Sturm's theorem (only such points without it,
-`Ratpoints.FastMask.isPoint_and_inRegion_of_mem_fastPoints`), each once, in an order of its own,
-for every input and every setting of the parameters of the sieve; both are certified by
-Comparator. `scripts/fasttest.py` compares the points, as sets, with those of `ratpoints` on its
-test suites, also under random settings of the parameters, in CI.
+(`Ratpoints/Proof/FastMask.lean`) prove that the list holds exactly the points of height at most `H`
+with their denominator in the range, each once, in an order of its own, for every input and every
+setting of the parameters of the sieve; both are certified by Comparator. `scripts/fasttest.py`
+compares the points, as sets, with those of `ratpoints` on its test suites, also under random
+settings of the parameters, in CI.
 
 Six further options, each with a natural number, set parameters that the search otherwise chooses,
 for experiments with its speed; `0` leaves the choice to the search, and no setting changes the

@@ -16,13 +16,12 @@ import Ratpoints.Proof.Double
 /-!
 # The Sturm step keeps every point
 
-Assuming Sturm's theorem (`Ratpoints.SturmTheorem`), the intervals that the Sturm step
-(`Ratpoints.Sturm.computeSturm`) leaves hold every value `x` with `|x| ≤ 2 ^ 63` and `f(x) ≥ 0`
-of the caller's intervals (`Ratpoints.Sturm.covers_computeSturm`); the bisection keeps at most
-`1 + ⌊d / 2⌋` intervals, the room of the array `ivlocal` of the C code
-(`Ratpoints.Sturm.size_run_iterate_le_of_chain_eq_some`), and the intersection with the caller's
-intervals has at most `⌊d / 2⌋` intervals more than they, within the room that the caller's array
-must have (`Ratpoints.Sturm.size_run_computeSturm_le`).
+By Sturm's theorem, the intervals that the Sturm step (`Ratpoints.Sturm.computeSturm`) leaves hold
+every value `x` with `|x| ≤ 2 ^ 63` and `f(x) ≥ 0` of the caller's intervals
+(`Ratpoints.Sturm.covers_computeSturm`); the bisection keeps at most `1 + ⌊d / 2⌋` intervals, the
+room of the array `ivlocal` of the C code (`Ratpoints.Sturm.size_run_iterate_le_of_chain_eq_some`),
+and the intersection with the caller's intervals has at most `⌊d / 2⌋` intervals more than they,
+within the room that the caller's array must have (`Ratpoints.Sturm.size_run_computeSturm_le`).
 
 The bisection (`Ratpoints.Sturm.iterate`) keeps the invariant `Ratpoints.Sturm.IterateInvariant`:
 its intervals are intervals of the bisection (`Ratpoints.Sturm.EndsWF`), and the counts and signs it
@@ -133,7 +132,7 @@ theorem Kept.inside_or {nl nr del der : Int64} {sl sr : ℤ} {x : ℚ}
 
 /-- By Sturm's theorem, an interval that the bisection drops, with equal counts at its ends and `F`
 negative just inside its lower end, holds no value `x` with `F(x) ≥ 0` that it would keep. -/
-theorem IterateInvariant.not_kept (hS : SturmTheorem) {F : ℝ[X]} (hF : Squarefree F) {depth : ℕ}
+theorem IterateInvariant.not_kept {F : ℝ[X]} (hF : Squarefree F) {depth : ℕ}
     {nl nr del der : Int64} {cl cr : ℕ} {sl sr : ℤ}
     (hI : IterateInvariant F depth nl nr del der cl cr sl sr) (hc : cl = cr) (hsl : sl < 0) {x : ℚ}
     (hx : 0 ≤ F.eval (x : ℝ)) : ¬ Kept nl nr del der sl sr x := by
@@ -141,7 +140,7 @@ theorem IterateInvariant.not_kept (hS : SturmTheorem) {F : ℝ[X]} (hF : Squaref
     have := hI.sl_eq ▸ hsl
     revert this
     cases sgnLeftEnd F (lowerEnd nl del) <;> decide
-  obtain ⟨hneg, hsr⟩ := eval_neg_of_vLeft_eq_vRight hS hF hI.ends.lt_ends
+  obtain ⟨hneg, hsr⟩ := eval_neg_of_vLeft_eq_vRight hF hI.ends.lt_ends
     (by rw [← hI.cl_eq, ← hI.cr_eq, hc]) hs
   have hsr' : sr < 0 := by rw [hI.sr_eq, hsr]; decide
   intro hcl
@@ -231,8 +230,8 @@ theorem SignsOf.midpoint {F : ℝ[X]} {rows : Array (Array ℤ)} {k : ℕ} (h : 
 `Ratpoints.Sturm.IterateInvariant` of a squarefree `F`, up to the depth `iter ≤ 55`, keeps what the
 intervals kept so far hold, and every value with `F ≥ 0` that it keeps
 (`Ratpoints.Sturm.Kept`). -/
-theorem covers_iterate (hS : SturmTheorem) {F : ℝ[X]} (hF : Squarefree F)
-    {rows : Array (Array ℤ)} {k iter : ℕ} (hsig : SignsOf F rows k) (hit : iter ≤ 55)
+theorem covers_iterate {F : ℝ[X]} (hF : Squarefree F) {rows : Array (Array ℤ)} {k iter : ℕ}
+    (hsig : SignsOf F rows k) (hit : iter ≤ 55)
     {nl nr del der : Int64} {cl cr : ℕ} {sl sr : ℤ} {depth : ℕ} {acc : Array (Double × Double)}
     (hI : IterateInvariant F depth nl nr del der cl cr sl sr) (hd : depth ≤ iter)
     (hacc : AreIntervals acc.toList)
@@ -243,7 +242,7 @@ theorem covers_iterate (hS : SturmTheorem) {F : ℝ[X]} (hF : Squarefree F)
       (Id.run (iterate rows k iter nl nr del der cl cr sl sr depth acc)).toList) x := by
   fun_induction iterate rows k iter nl nr del der cl cr sl sr depth acc with
   | case1 _ _ _ _ _ _ _ _ _ _ h =>
-    exact ⟨fun x hx ↦ hx, fun x hx hc ↦ absurd hc (hI.not_kept hS hF h.1 h.2 hx)⟩
+    exact ⟨fun x hx ↦ hx, fun x hx hc ↦ absurd hc (hI.not_kept hF h.1 h.2 hx)⟩
   | case2 nl nr del der cl cr sl sr depth acc =>
     obtain ⟨h1, h2⟩ := covers_addInterval (sl := sl) (sr := sr) hI.ends (by lia) hacc.1 hb
     exact ⟨h1, fun x _ ↦ h2 x⟩
@@ -324,7 +323,7 @@ theorem isChain_of_run_chain_eq_some {c : List ℤ} {d : ℕ} (hd : 1 ≤ d) (hc
 /-- By Sturm's theorem, the Sturm step at a depth of at most `55` on a polynomial of degree
 `1 ≤ d < 2 ^ 57` with `c_d ≠ 0`, for well-formed intervals of the caller, leaves intervals that hold
 every value `x` with `|x| ≤ 2 ^ 63` and `f(x) ≥ 0` in the caller's intervals. -/
-theorem covers_computeSturm (hS : SturmTheorem) {c : List ℤ} {d iter : ℕ}
+theorem covers_computeSturm {c : List ℤ} {d iter : ℕ}
     {ivs iv' : Array (Double × Double)} (hd : 1 ≤ d) (hcd : c.getD d 0 ≠ 0) (hd57 : d < 2 ^ 57)
     (hit : iter ≤ 55) (hwf : IntervalsWF (domainBits ivs.toList))
     (h : Id.run (computeSturm c d iter ivs) = some iv') {x : ℚ}
@@ -337,13 +336,13 @@ theorem covers_computeSturm (hS : SturmTheorem) {c : List ℤ} {d iter : ℕ}
   have hF := squarefree_chainPoly hd hcd hc
   rw [run_computeSturm_of_chain_eq_some hc, hch.run_countsAtInfinity_eq h1] at h
   by_cases hex : vBot (chainPoly c d) = vTop (chainPoly c d) ∧ c.getD 0 0 < 0
-  · exact absurd hx (not_le.mpr (eval_neg_of_vBot_eq_vTop hS hF hex.1
+  · exact absurd hx (not_le.mpr (eval_neg_of_vBot_eq_vTop hF hex.1
       (by rw [eval_zero_chainPoly]; exact_mod_cast hex.2) x))
   rw [ite_eq_right hex, Option.some.injEq] at h
   subst h
   rw [← hch.sgnLeftEnd_none, ← hch.sgnRightEnd_none, toList_run_intersect]
   exact inIntervals_intersectList ((intervalsWF_domainBits_iff _).mpr
-    (areIntervals_run_iterate_zero hit)) hwf ((covers_iterate hS hF (hch.signsOf h1 hd57 hF) hit
+    (areIntervals_run_iterate_zero hit)) hwf ((covers_iterate hF (hch.signsOf h1 hd57 hF) hit
       (iterateInvariant_zero _) (by lia) .nil nofun).2 x hx
         (kept_neg_longMax_longMax_of_abs_le hb)) hxi
 
@@ -424,7 +423,7 @@ theorem witnessed_addInterval {F : ℝ[X]} {acc : Array (Double × Double)} {nl 
 /-- By Sturm's theorem, an interval that the bisection keeps, without equal counts at its ends and
 `F` negative just inside its lower end, holds a point where `F` is positive: next to a root
 between its ends, or just inside its lower end. -/
-theorem IterateInvariant.exists_pos (hS : SturmTheorem) {F : ℝ[X]} (hF : Squarefree F) {depth : ℕ}
+theorem IterateInvariant.exists_pos {F : ℝ[X]} (hF : Squarefree F) {depth : ℕ}
     {nl nr del der : Int64} {cl cr : ℕ} {sl sr : ℤ}
     (hI : IterateInvariant F depth nl nr del der cl cr sl sr) (h : ¬(cl = cr ∧ sl < 0)) :
     ∃ p : ℝ, 0 < F.eval p ∧ (-2 ^ 63 < endValue nl del → endValue nl del ≤ p) ∧
@@ -440,7 +439,7 @@ theorem IterateInvariant.exists_pos (hS : SturmTheorem) {F : ℝ[X]} (hF : Squar
       revert hs hne
       cases sgnLeftEnd F (lowerEnd nl del) <;> decide
     · exact .inl hc
-  obtain ⟨p, hp, hpos⟩ := exists_inside_eval_pos hS hF hI.ends.lt_ends h'
+  obtain ⟨p, hp, hpos⟩ := exists_inside_eval_pos hF hI.ends.lt_ends h'
   refine ⟨p, hpos, fun hL ↦ (hp.1 _ ?_).le, fun hU ↦ (hp.2 _ ?_).le⟩
   · have : nl ≠ -longMax := fun h ↦ by simp [h, endValue, show -longMax ≠ longMax by decide] at hL
     simp [lowerEnd, this]
@@ -450,8 +449,8 @@ theorem IterateInvariant.exists_pos (hS : SturmTheorem) {F : ℝ[X]} (hF : Squar
 /-- By Sturm's theorem, the bisection of an interval with the invariant of a squarefree `F`, up to
 the depth `iter ≤ 55`, after witnessed intervals, keeps witnessed intervals
 (`Ratpoints.Sturm.Witnessed`). -/
-theorem witnessed_iterate (hS : SturmTheorem) {F : ℝ[X]} (hF : Squarefree F)
-    {rows : Array (Array ℤ)} {k iter : ℕ} (hsig : SignsOf F rows k) (hit : iter ≤ 55)
+theorem witnessed_iterate {F : ℝ[X]} (hF : Squarefree F) {rows : Array (Array ℤ)} {k iter : ℕ}
+    (hsig : SignsOf F rows k) (hit : iter ≤ 55)
     {nl nr del der : Int64} {cl cr : ℕ} {sl sr : ℤ} {depth : ℕ} {acc : Array (Double × Double)}
     (hI : IterateInvariant F depth nl nr del der cl cr sl sr) (hd : depth ≤ iter)
     (hacc : AreIntervals acc.toList)
@@ -464,7 +463,7 @@ theorem witnessed_iterate (hS : SturmTheorem) {F : ℝ[X]} (hF : Squarefree F)
   | case2 _ _ _ _ _ _ _ _ _ _ h1 =>
     obtain ⟨hL, hU⟩ := hI.ends.neg_two_pow_le_endValue_and_endValue_le (by lia)
     exact witnessed_addInterval (fun i hi ↦ ⟨hacc.1 i hi, hw i hi⟩) (hI.ends.hasValue_left
-      (by lia)) (hI.ends.hasValue_right (by lia)) hL hU (mod_cast hI.exists_pos hS hF h1)
+      (by lia)) (hI.ends.hasValue_right (by lia)) hL hU (mod_cast hI.exists_pos hF h1)
   | case3 nl nr del der cl cr sl sr depth acc _ hk nm dem hm ih2 ih1 =>
     simp only [Id.run_bind]
     rcases hs : Id.run (signsAt rows k nm dem) with ⟨s0, s1, cmid⟩
@@ -592,7 +591,7 @@ theorem IsChain.natDegree_chainPoly {c : List ℤ} {d : ℕ} {rows : Array (Arra
 /-- By Sturm's theorem, the bisection of the Sturm step at a depth of at most `55`, for a polynomial
 of degree `1 ≤ d < 2 ^ 57` with `c_d ≠ 0` whose chain succeeds, keeps at most `1 + ⌊d / 2⌋`
 intervals: each holds a point where `f` is positive, and `f` is negative between two of them. -/
-theorem size_run_iterate_le_of_chain_eq_some (hS : SturmTheorem) {c : List ℤ} {d iter : ℕ}
+theorem size_run_iterate_le_of_chain_eq_some {c : List ℤ} {d iter : ℕ}
     (hd : 1 ≤ d) (hcd : c.getD d 0 ≠ 0) (hd57 : d < 2 ^ 57) (hit : iter ≤ 55)
     {rows : Array (Array ℤ)} (hrows : Id.run (chain c d) = some rows) :
     (Id.run (iterate rows (rows.size - 1) iter (-longMax) longMax 0 0
@@ -608,9 +607,9 @@ theorem size_run_iterate_le_of_chain_eq_some (hS : SturmTheorem) {c : List ℤ} 
     (cleft := vBot (chainPoly c d)) (cright := vTop (chainPoly c d))
     (sl := sgnLeftEnd (chainPoly c d) none) (sr := sgnRightEnd (chainPoly c d) none) hit
   have hsig := hch.signsOf h1 hd57 hF
-  refine (length_le_of_witnessed hF.ne_zero (witnessed_iterate hS hF hsig hit
+  refine (length_le_of_witnessed hF.ne_zero (witnessed_iterate hF hsig hit
     (iterateInvariant_zero _) (by lia) .nil nofun nofun) hwf.1 hwf.2 fun x h1 h2 h3 ↦
-    (covers_iterate hS hF hsig hit (iterateInvariant_zero _) (by lia) .nil nofun).2 x h3
+    (covers_iterate hF hsig hit (iterateInvariant_zero _) (by lia) .nil nofun).2 x h3
       (kept_neg_longMax_longMax_of_abs_le (abs_le.mpr ⟨h1, h2⟩))).trans ?_
   rw [hch.natDegree_chainPoly]
 
@@ -621,13 +620,13 @@ caller has at most `iv.size + ⌊d / 2⌋` intervals (from
 that the manual asks of the caller's array and the room of `1 + ⌊degree / 2⌋` intervals more than
 it holds that the C code relies on (`sturm.c:52-53`), the latter from the degree `3` on only by
 the bound with `⌊d / 2⌋`. -/
-theorem size_run_computeSturm_le (hS : SturmTheorem) {c : List ℤ} {d iter : ℕ} (hd : 1 ≤ d)
+theorem size_run_computeSturm_le {c : List ℤ} {d iter : ℕ} (hd : 1 ≤ d)
     (hcd : c.getD d 0 ≠ 0) (hd57 : d < 2 ^ 57) (hit : iter ≤ 55) {iv iv' : Array (Double × Double)}
     (h : Id.run (computeSturm c d iter iv) = some iv') : iv'.size ≤ iv.size + d / 2 := by
   rcases hc : Id.run (chain c d) with _ | rows
   · rw [← run_computeSturm_eq_none_iff c d iter iv] at hc
     simp [hc] at h
-  have hk := size_run_iterate_le_of_chain_eq_some hS hd hcd hd57 hit hc
+  have hk := size_run_iterate_le_of_chain_eq_some hd hcd hd57 hit hc
   rw [run_computeSturm_of_chain_eq_some hc] at h
   by_cases hex : (Id.run (countsAtInfinity rows (rows.size - 1))).2 =
       (Id.run (countsAtInfinity rows (rows.size - 1))).1 ∧ c.getD 0 0 < 0

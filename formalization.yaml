@@ -13,13 +13,12 @@ project:
     The model mirrors the hardware-independent structure of the C code function by function (the
     same loops, tables, bit arrays of 64-bit words and index arithmetic); the proofs show that, for
     every value of the options of the sieve, whatever moduli the search chooses, it returns exactly
-    the normalized points of height at most H in the search region that the caller gives (assuming
-    Sturm's theorem when the Sturm step is on), without duplicates, in the order of the C program,
-    delivered to the callback of the caller as the C code delivers them, and refuses exactly the
-    inputs that the C program refuses (in a default run fewer than two or more than maxDegree + 1
-    coefficients, H = 0 or H >= 2^63, a height that is not a C long, and a binary form that is
-    not squarefree, and search intervals that are not well formed); a correspondence record and
-    differential tests link the model to the C code.
+    the normalized points of height at most H in the search region that the caller gives, without
+    duplicates, in the order of the C program, delivered to the callback of the caller as the C code
+    delivers them, and refuses exactly the inputs that the C program refuses (in a default run fewer
+    than two or more than maxDegree + 1 coefficients, H = 0 or H >= 2^63, a height that is not a C
+    long, and a binary form that is not squarefree, and search intervals that are not well formed);
+    a correspondence record and differential tests link the model to the C code.
   authors: ["Michael Stoll"]
   responsible_maintainers: ["Michael Stoll"]
   license: "Apache-2.0"
@@ -66,54 +65,52 @@ status:
     macros that the C code does not use, the arm of a build without a 128-bit integer type). The
     specification: the binary form of even degree of a coefficient list, the normalized points of
     height at most H on y^2 = F(x, z), the finite set of them, and the binary form over Q that the
-    refusals speak about; the order in which ratpoints finds the points; the values of the doubles
-    that bound the search intervals, the search intervals that ratpoints accepts and the points in
-    the search region of the caller; and Sturm's theorem as a proposition over Mathlib's Sturm
-    sequence and sign variations, which Mathlib does not have. The executable model, on Lean core
-    and Std without Mathlib, mirrors the hardware-independent structure of the C code: the checks of
-    the input and the refusals, the squarefree test by the remainder chain of the Sturm step, the
-    reversal of the polynomial with the map of its points, the points at infinity and the exit at a
-    prime modulo which the curve has no points; the doubles of the search intervals as their IEEE
-    bits, with a model function for each operation that ratpoints applies to them, the exact bounds
-    of the numerators, the range of the denominators and the Sturm step, which narrows the search
-    intervals by bisection to those where the polynomial may be >= 0; the choice of the moduli and
-    of the cut points of the three stages of the sieve by the cost model of the C code, in Lean
-    core's Float with the log and pow of the C library of the platform; the tables of the primes, of
-    the prime powers and of the products of them, computed as the C code computes them, and their
-    rows, built by the builders of ratpoints and kept in its tables of rows; the 2-adic information
-    with the classes of the denominators modulo 64, the divisors of the leading coefficient for odd
-    degree, the forbidden divisors and the Jacobi test, and the loop over the denominators in its
-    four shapes and its order, in blocks, with the correction of the moduli between them; the sieve
-    of a denominator on bit arrays of 64-bit words in three stages, the first in chunks of 16 bit
-    arrays as the default build compiles it, with the numerators packed by the stride of their
-    class, the reductions by a multiplication with the reciprocal of the modulus, the extraction of
-    the set bits, the test for common factors on 64-bit longs and the exact check, with the test
-    modulo sixteen large primes that comes before it where the check is costly; the delivery of the
-    points to the callback of the caller with its stops, the options RATPOINTS_NO_CHECK and
-    RATPOINTS_NO_Y and the flags written back; the report of the library under RATPOINTS_VERBOSE;
-    and the command-line program ratpoints-model, which reads its command line and prints the points
-    and the report as the program of ratpoints does. The compile-time constants of the C code are
+    refusals speak about; the order in which ratpoints finds the points; and the values of the
+    doubles that bound the search intervals, the search intervals that ratpoints accepts and the
+    points in the search region of the caller. The executable model, on Lean core and Std without
+    Mathlib, mirrors the hardware-independent structure of the C code: the checks of the input and
+    the refusals, the squarefree test by the remainder chain of the Sturm step, the reversal of the
+    polynomial with the map of its points, the points at infinity and the exit at a prime modulo
+    which the curve has no points; the doubles of the search intervals as their IEEE bits, with a
+    model function for each operation that ratpoints applies to them, the exact bounds of the
+    numerators, the range of the denominators and the Sturm step, which narrows the search intervals
+    by bisection to those where the polynomial may be >= 0; the choice of the moduli and of the cut
+    points of the three stages of the sieve by the cost model of the C code, in Lean core's Float
+    with the log and pow of the C library of the platform; the tables of the primes, of the prime
+    powers and of the products of them, computed as the C code computes them, and their rows, built
+    by the builders of ratpoints and kept in its tables of rows; the 2-adic information with the
+    classes of the denominators modulo 64, the divisors of the leading coefficient for odd degree,
+    the forbidden divisors and the Jacobi test, and the loop over the denominators in its four
+    shapes and its order, in blocks, with the correction of the moduli between them; the sieve of a
+    denominator on bit arrays of 64-bit words in three stages, the first in chunks of 16 bit arrays
+    as the default build compiles it, with the numerators packed by the stride of their class, the
+    reductions by a multiplication with the reciprocal of the modulus, the extraction of the set
+    bits, the test for common factors on 64-bit longs and the exact check, with the test modulo
+    sixteen large primes that comes before it where the check is costly; the delivery of the points
+    to the callback of the caller with its stops, the options RATPOINTS_NO_CHECK and RATPOINTS_NO_Y
+    and the flags written back; the report of the library under RATPOINTS_VERBOSE; and the
+    command-line program ratpoints-model, which reads its command line and prints the points and the
+    report as the program of ratpoints does. The compile-time constants of the C code are
     definitions of the model, and no proof depends on their values beyond a few facts checked by
     decide. The contracts of the components are proved with the program logic of Lean core. The main
     theorems say that, for every value of the options of the sieve, whatever moduli the search
     chooses, findPoints refuses exactly the inputs that ratpoints refuses and otherwise returns,
-    with the exact check on, exactly the points of height at most H in the search region (assuming
-    Sturm's theorem when the Sturm step is on), without duplicates, in the order of ratpoints; with
-    the statements under RATPOINTS_NO_CHECK, the protocol of the delivery and the two theorems of
-    the brute-force reference they are eleven of the thirteen statements of
-    comparator/challenges.json, which lake comparator --paranoid accepted on 2026-12-23; the other
-    two say that the fast search of the program ratpoints-lean (Ratpoints.FastMask.fastPoints, not
-    a model of the C code, with two primitives on bit masks in C whose Lean bodies are the
-    reference definitions the proofs use) lists, assuming Sturm's theorem, exactly the points of
+    with the exact check on, exactly the points of height at most H in the search region, without
+    duplicates, in the order of ratpoints; with the statements under RATPOINTS_NO_CHECK, the
+    protocol of the delivery and the two theorems of the brute-force reference they are eleven of
+    the thirteen statements of comparator/challenges.json, which lake comparator --paranoid accepted
+    on 2026-12-23; the other two say that the fast search of the program ratpoints-lean
+    (Ratpoints.FastMask.fastPoints, not a model of the C code, with two primitives on bit masks in C
+    whose Lean bodies are the reference definitions the proofs use) lists exactly the points of
     height at most H in a range of denominators, each once. Proved but not certified: what
-    ratpoints-model prints, that the Sturm step keeps every point under Sturm's theorem, and that
-    the blocks of the run, sifted apart and delivered in their order, as the threads of ratpoints
+    ratpoints-model prints, that the Sturm step keeps every point, by Sturm's theorem, and that the
+    blocks of the run, sifted apart and delivered in their order, as the threads of ratpoints
     deliver them, give what the run delivers. Every line of code of the C files is recorded, with
     the declarations that model it or the reason for its exclusion, and CI checks the record against
     the C code at the pinned commit; the differential tests compare ratpoints-model with the C
-    program, built on the same machine (5556 comparisons in the default suites, 13 in the suite of the runs of test4.sh
-    above height 30000 and 92 in the suite of the searches in which ratpoints corrects its moduli,
-    none failed).
+    program, built on the same machine (5556 comparisons in the default suites, 13 in the suite of
+    the runs of test4.sh above height 30000 and 92 in the suite of the searches in which ratpoints
+    corrects its moduli, none failed).
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: ["propext", "Classical.choice", "Quot.sound"]
@@ -245,13 +242,11 @@ fidelity:
     the report under RATPOINTS_VERBOSE), agrees with that of ratpoints on the same machine, and no
     proof reads their values; the doubles of the search intervals are their IEEE bits, with a model
     function for each operation on them, and the specification reads their values as extended
-    rationals; the callback is a Lean function that takes the coordinates and the caller's data and
-    returns its value, whether it stops the search, and the new data, for the C function with the
-    pointers info and quit; and the theorems that read the points with the Sturm step on assume
-    Sturm's theorem, which Mathlib does not have (Ratpoints.SturmTheorem, a hypothesis, not an
-    axiom). Where the library function find_points and the command-line program differ (the order of
-    the checks on the input), the model follows the program. Each deviation is recorded with its
-    component in the correspondence record.
+    rationals; and the callback is a Lean function that takes the coordinates and the caller's data
+    and returns its value, whether it stops the search, and the new data, for the C function with
+    the pointers info and quit. Where the library function find_points and the command-line program
+    differ (the order of the checks on the input), the model follows the program. Each deviation is
+    recorded with its component in the correspondence record.
 
 # review status
 review:
@@ -285,21 +280,19 @@ alignment:
         does, searches only the numerators in the intervals that the Sturm step of ratpoints keeps
         and skips the denominators that a Jacobi symbol of the leading coefficient rules out; for
         every coefficient list, height bound, range of the denominators and setting of its
-        parameters it lists exactly the points of height at most H in the range, assuming Sturm's
-        theorem (Ratpoints.FastMask.mem_fastPoints_iff; only such points without it), each once
-        (Ratpoints.FastMask.nodup_fastPoints), both certified by comparator; the AND of a mask with
-        a list of shifted rows and the next set bit are C code (@[extern c inline]) whose Lean
-        bodies, the reference definitions, are what the proofs see; lake exe masktest compares the
-        two
+        parameters it lists exactly the points of height at most H in the range
+        (Ratpoints.FastMask.mem_fastPoints_iff), each once (Ratpoints.FastMask.nodup_fastPoints),
+        both certified by comparator; the AND of a mask with a list of shifted rows and the next set
+        bit are C code (@[extern c inline]) whose Lean bodies, the reference definitions, are what
+        the proofs see; lake exe masktest compares the two
     - source: "find_points returns each such point exactly once"
       lean: "Ratpoints.mem_iff_isPoint_of_findPoints_eq_ok"
       module: "Ratpoints.Proof.Output"
-      status: "partially-formalized"
+      status: "formalized"
       note: >
         for every value of the options of the sieve, whatever moduli the search chooses, and every
         value of the options of the search: with RATPOINTS_NO_CHECK clear, the list holds exactly
-        the points in the search region of the options, those with y >= 0 under RATPOINTS_NO_Y,
-        assuming Sturm's theorem when the Sturm step is on
+        the points in the search region of the options, those with y >= 0 under RATPOINTS_NO_Y
         (Ratpoints.mem_iff_isPoint_of_findPoints_eq_ok), and for every option it has no duplicates
         (Ratpoints.nodup_of_findPoints_eq_ok), both certified by comparator; the proofs go through
         the reference of the polynomial searched (Ratpoints.exists_eq_of_findPoints_eq_ok) and the
@@ -320,16 +313,16 @@ alignment:
     - source: "the order of the output"
       lean: "Ratpoints.eq_orderedPoints_of_findPoints_eq_ok"
       module: "Ratpoints.Proof.Output"
-      status: "partially-formalized"
+      status: "formalized"
       note: >
         with RATPOINTS_NO_CHECK clear, the list of Ratpoints.findPoints is Ratpoints.orderedPoints
         (Ratpoints.Spec.Order: the points at infinity of the polynomial searched, then its
         denominators in the order of the loop of the search, ascending but for the divisors of the
         leading coefficient in the order of binary counting over its primes, the numerators
         ascending and +y before -y, mapped back after a reversal, up to the largest denominator of
-        the search), filtered by RATPOINTS_NO_Y and the search region of the options, assuming
-        Sturm's theorem when the Sturm step is on, certified by comparator, and the differential
-        tests compare it with the order of the C program on every point list
+        the search), filtered by RATPOINTS_NO_Y and the search region of the options, certified by
+        comparator, and the differential tests compare it with the order of the C program on every
+        point list
     - source: "the callback protocol of find_points: process, info, quit and the count"
       lean: "Ratpoints.map_findPointsWith_eq_map_findPoints"
       module: "Ratpoints.Proof.Output"
@@ -370,19 +363,20 @@ alignment:
       module: "Ratpoints.Proof.Cli"
       status: "formalized"
       note: >
-        assuming Sturm's theorem when the Sturm step is on, without -x, the points of the list of
-        Ratpoints.findPoints on the joined intervals of a command line that the callback of the
-        program keeps are exactly the points of height at most H in the exact search region of the
-        command line (the ends as the numbers they are, not their doubles), those with y >= 0 under
-        -y, and the points at infinity unless -i; not certified by comparator
+        without -x, the points of the list of Ratpoints.findPoints on the joined intervals of a
+        command line that the callback of the program keeps are exactly the points of height at most
+        H in the exact search region of the command line (the ends as the numbers they are, not
+        their doubles), those with y >= 0 under -y, and the points at infinity unless -i; not
+        certified by comparator
     - source: "the Sturm step covers every real point where F >= 0"
       lean: "Ratpoints.Sturm.covers_computeSturm"
       module: "Ratpoints.Proof.SturmCoverage"
       status: "partially-formalized"
       note: >
-        assuming Sturm's theorem (Ratpoints.SturmTheorem, a hypothesis, not an axiom), the intervals
-        that the Sturm step leaves at a depth of at most 55, for a polynomial of degree 1 <= d <
-        2^57, hold every rational x with |x| <= 2^63 and F(x) >= 0 in the caller's intervals
+        by Sturm's theorem, proved from Mathlib's for an open interval
+        (Polynomial.card_roots_Ioc_eq_sturmSignVariations_sub), the intervals that the Sturm step
+        leaves at a depth of at most 55, for a polynomial of degree 1 <= d < 2^57, hold every
+        rational x with |x| <= 2^63 and F(x) >= 0 in the caller's intervals
         (Ratpoints.Sturm.covers_computeSturm), which the search keeps
         (Ratpoints.searchRegion_covers), so that with the exact check on the Sturm step changes only
         the speed (Ratpoints.findPoints_sturm_neg_eq_ok)

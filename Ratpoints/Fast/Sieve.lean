@@ -25,8 +25,8 @@ byte arrays that a few primitives AND in bulk (`Ratpoints.Mask`).
 * The numerators `-H, …, H` are split into the classes of `x + H` modulo the step `G`, each class
   into chunks (`Ratpoints.Fast.classCount`, `Ratpoints.Fast.chunks`).
 * The numerators of a denominator `b` are those `a` with `a / b` in the intervals that the Sturm
-  step of `ratpoints` keeps (`Ratpoints.Fast.region`), outside of which `F(a, b) < 0` assuming
-  Sturm's theorem.
+  step of `ratpoints` keeps (`Ratpoints.Fast.region`), outside of which `F(a, b) < 0` by Sturm's
+  theorem.
 * For odd degree only the denominators `s k ^ 2` with `s` dividing the leading coefficient can
   carry a point, and only they are searched; for even degree no multiple of an odd `p` with
   `(c_d / p) = -1` can (`Ratpoints.Fast.denominators`).
@@ -146,9 +146,9 @@ def chunks (cnt L : Nat) : List (Nat × Nat) :=
 /-! ### The region -/
 
 /-- The intervals of `x` that the Sturm step of `ratpoints` (`Ratpoints.Sturm.computeSturm`) keeps
-at the depth `depth` of the whole line, outside of which `F(x, 1) < 0` assuming Sturm's theorem;
-`none`, no restriction, when the step does not apply (the degree `0` or at least `2 ^ 57`, a height
-of at least `2 ^ 63`, a depth beyond `55`, or a polynomial that is not squarefree). -/
+at the depth `depth` of the whole line, outside of which `F(x, 1) < 0` by Sturm's theorem; `none`,
+no restriction, when the step does not apply (the degree `0` or at least `2 ^ 57`, a height of at
+least `2 ^ 63`, a depth beyond `55`, or a polynomial that is not squarefree). -/
 def sturmIntervals (c : List Int) (d H depth : Nat) : Option (Array (Double × Double)) :=
   if 1 ≤ d ∧ d < 2 ^ 57 ∧ H < 2 ^ 63 ∧ depth ≤ 55 then
     Id.run (Sturm.computeSturm c d depth #[(Double.huge.neg, Double.huge)])

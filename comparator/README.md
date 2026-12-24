@@ -14,11 +14,10 @@ axioms (`propext`, `Quot.sound`, `Classical.choice`).
   with their decidability (`points`, the finite set of the points, stays out, since no statement
   mentions it); all of `Ratpoints/Spec/Order.lean`, the order of the points (`searchedPoly`,
   `FactorsByTrialDivision` with its decidability, `binaryDivisors`, `searchDenominators`,
-  `pointsWithDen`, `orderedPoints`); all of `Ratpoints/Spec/Region.lean`, the search region
+  `pointsWithDen`, `orderedPoints`); and all of `Ratpoints/Spec/Region.lean`, the search region
   (`IsNaN`, `doubleValue`, `AreSearchIntervals`, `IntervalsWF`, `InIntervals`, `InRegion`,
-  `IsFullBox` with their decidability, and `denominatorBound`); and `Ratpoints/Spec/Sturm.lean`,
-  Sturm's theorem as a proposition (`SturmTheorem`), which the statements with the Sturm step on
-  and the membership statement of the fast search assume. It states the main theorems with `sorry`.
+  `IsFullBox` with their decidability, and `denominatorBound`). It states the main theorems with
+  `sorry`.
 - [`Solution.lean`](Solution.lean) imports the library and proves the same statements by its
   theorems.
 
@@ -35,9 +34,8 @@ Mathlib, is never restated. The specification, by contrast, is reproduced in
 the challenge, so a solution whose library changed it is rejected. Of Mathlib, the challenge
 imports exactly the Mathlib modules among the public imports of the files of the specification,
 among them `Mathlib.Algebra.Squarefree.Basic` for `Squarefree`, `Mathlib.Data.Nat.Factors` for the
-prime factors, `Mathlib.Order.WithBotTop` for the values of the doubles, and
-`Mathlib.Algebra.Polynomial.Sturm.Sequence` and `Mathlib.Data.List.SignVariations` for Sturm's
-theorem, so that the restated definitions elaborate to the same terms as there.
+prime factors, and `Mathlib.Order.WithBotTop` for the values of the doubles, so that the restated
+definitions elaborate to the same terms as there.
 
 ## The thirteen statements
 
@@ -50,14 +48,12 @@ hypothesis on `s`, from which and from the curve the search chooses its moduli:
 - the fast search of `ratpoints-lean` (`challenge_mem_fastPoints_iff`,
   `challenge_nodup_fastPoints`): for all bounds `bLow`, `bHigh` of the denominators and every
   setting `tu` of its parameters, `FastMask.fastPoints c H bLow bHigh tu` lists exactly the points
-  of height at most `H` in the range of the denominators (`InRegion [] bLow bHigh`), assuming
-  Sturm's theorem (`SturmTheorem`), on which the numerators it searches for each denominator rest,
-  and, with no hypothesis, each of them once;
+  of height at most `H` in the range of the denominators (`InRegion [] bLow bHigh`), each of them
+  once;
 - membership (`challenge_mem_iff_isPoint_of_findPoints_eq_ok`): with the exact check on
-  (`o.noCheck = false`) and assuming Sturm's theorem when the Sturm step is on
-  (`0 ≤ o.sturm → SturmTheorem`), a triple lies in the list of `findPoints` exactly when it is a
-  point, with `0 ≤ y` when `o.noY` is set, in the search region (`InRegion`, over the values of the
-  ends of the search intervals, `doubleValue`, and the range of the denominators);
+  (`o.noCheck = false`), a triple lies in the list of `findPoints` exactly when it is a point, with
+  `0 ≤ y` when `o.noY` is set, in the search region (`InRegion`, over the values of the ends of the
+  search intervals, `doubleValue`, and the range of the denominators);
 - no duplicates (`challenge_nodup_of_findPoints_eq_ok`), for every option, the exact check off
   among them;
 - the refusals (`challenge_exists_findPoints_eq_error_iff_of_sturm_nonneg` and
@@ -71,17 +67,17 @@ hypothesis on `s`, from which and from the curve the search chooses its moduli:
   even degree `c₀ = c₁ = 0` when the reversal is allowed and the search region is the whole box
   (`IsFullBox`), and search intervals that are not well formed; so a `findPoints` that refuses
   every input, with or without the Sturm step, is ruled out;
-- the order (`challenge_eq_orderedPoints_of_findPoints_eq_ok`): under the hypotheses of
-  membership, the list is that of `orderedPoints`, the points in the order of `ratpoints` (with the
-  bound `maxDivisors` of the model on the number of divisors, the reversal only for the whole box
-  and the largest denominator `denominatorBound`), filtered by `o.noY` and the search region;
+- the order (`challenge_eq_orderedPoints_of_findPoints_eq_ok`): with the exact check on, the list is
+  that of `orderedPoints`, the points in the order of `ratpoints` (with the bound `maxDivisors` of
+  the model on the number of divisors, the reversal only for the whole box and the largest
+  denominator `denominatorBound`), filtered by `o.noY` and the search region;
 - three statements with the exact check off (`o.noCheck = true`): every element `(x, y, z)` of the
   list has `y = 0`, a normalized pair `(x, z)` of height at most `H` (`IsNormalizedPair`) and lies
   in the search region (`challenge_isNormalizedPair_of_mem_of_findPoints_eq_ok_of_noCheck`); every
-  point `(x, y, z)` in the search region gives the element `(x, 0, z)`, assuming Sturm's theorem
-  when the Sturm step is on (`challenge_mem_of_isPoint_of_findPoints_eq_ok_of_noCheck`); and the
-  list of the same search with the exact check on and `o.noY` set, with `y` replaced by `0`, is a
-  sublist of it (`challenge_map_sublist_of_findPoints_eq_ok_of_noCheck`);
+  point `(x, y, z)` in the search region gives the element `(x, 0, z)`
+  (`challenge_mem_of_isPoint_of_findPoints_eq_ok_of_noCheck`); and the list of the same search with
+  the exact check on and `o.noY` set, with `y` replaced by `0`, is a sublist of it
+  (`challenge_map_sublist_of_findPoints_eq_ok_of_noCheck`);
 - the protocol of the delivery (`challenge_map_findPointsWith_eq_map_findPoints`): the search with
   a callback refuses what `findPoints` refuses and otherwise returns the data of the callback and
   the count of `Delivery.deliver` of the list of `findPoints` to the callback, its calls for the

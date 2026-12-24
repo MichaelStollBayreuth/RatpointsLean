@@ -232,9 +232,9 @@ Deviation: a function of its own for the branch of `iterate` that keeps an inter
 kept as an array, passed and returned, for the array `ivlocal` on the heap and the pointer `iptr`
 of `_ratpoints_compute_sturm`, which `iterate` reaches as a nested function of gcc, with no bound
 `1 + ⌊degree / 2⌋` on their number, the size of `ivlocal`, which the C code relies on and which
-holds assuming Sturm's theorem (`Ratpoints.Sturm.size_run_iterate_le_of_chain_eq_some`); the doubles
-as their bits (`Ratpoints.Double`); `Int64` for the `long`s, converted to integers for the `int`
-casts of the exponents. -/
+holds by Sturm's theorem (`Ratpoints.Sturm.size_run_iterate_le_of_chain_eq_some`); the doubles as
+their bits (`Ratpoints.Double`); `Int64` for the `long`s, converted to integers for the `int` casts
+of the exponents. -/
 def addInterval (iv : Array (Double × Double)) (nl nr del der : Int64) : Array (Double × Double) :=
   let l := (Double.ofInt64 nl).ldexp (-del.toInt)
   let u := (Double.ofInt64 nr).ldexp (-der.toInt)
@@ -312,7 +312,7 @@ Deviation: the intervals of the caller read from the array it gives, where the C
 from a copy on the heap (`sturm.c:302-303`, `sturm.c:311`) and writes the intersection over them;
 the intersection returned as a new array, with no bound on its length, for the writes into `ivlist`,
 the caller's array, which must have room for `1 + ⌊degree / 2⌋` intervals more than it holds
-(`sturm.c:52-53`), as the C code relies on and as suffices assuming Sturm's theorem
+(`sturm.c:52-53`), as the C code relies on and as suffices by Sturm's theorem
 (`Ratpoints.Sturm.size_run_computeSturm_le`), and for the number `num_inter` of the arguments that
 it sets; natural numbers for the `long` indices. -/
 def intersect (loc ivs : Array (Double × Double)) : Id (Array (Double × Double)) := do
@@ -347,11 +347,11 @@ by `Ratpoints.Sturm.chain`, whose rows the step reads, for the table on the heap
 which `_ratpoints_compute_sturm` fills itself, the index of the last row the size of the chain less
 one, for the `k` of `sturm.c:194`; the array of the intervals kept made by
 `Ratpoints.Sturm.iterate`, for the array `ivlocal` on the heap of `1 + ⌊degree / 2⌋` intervals,
-which suffice assuming Sturm's theorem (`Ratpoints.Sturm.size_run_iterate_le_of_chain_eq_some`);
-integers for the GMP integers and `Int.sign` for `mpz_sgn`; no allocation of the table, of the
-degrees and of the intervals (`sturm.c:123-137`), no `mpz_init` and no `clear_sturm`, no copy of the
-caller's intervals on the heap and no failure for lack of memory (`RATPOINTS_NO_MEMORY`), which the
-model cannot meet. -/
+which suffice by Sturm's theorem (`Ratpoints.Sturm.size_run_iterate_le_of_chain_eq_some`); integers
+for the GMP integers and `Int.sign` for `mpz_sgn`; no allocation of the table, of the degrees and of
+the intervals (`sturm.c:123-137`), no `mpz_init` and no `clear_sturm`, no copy of the caller's
+intervals on the heap and no failure for lack of memory (`RATPOINTS_NO_MEMORY`), which the model
+cannot meet. -/
 def computeSturm (c : List Int) (d iter : Nat) (ivlist : Array (Double × Double)) :
     Id (Option (Array (Double × Double))) := do
   let some rows ← chain c d | return none

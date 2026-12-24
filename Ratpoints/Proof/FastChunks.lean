@@ -38,11 +38,11 @@ is `a + H`, a natural number; the chunk `sl` holds the indices `sl.ρ + G (sl.T�
   every candidate in that range (`Ratpoints.FastMask.mem_cutPoints_of_mem_pointsOfDen`).
 * The region: `Ratpoints.FastMask.regionChunks` cuts the chunks to the hull of the indices of the
   intervals (`Ratpoints.FastMask.regionHull`, `Ratpoints.FastMask.regionChunks_eq`), and the hull
-  holds the index of every candidate, assuming Sturm's theorem
+  holds the index of every candidate, by Sturm's theorem
   (`Ratpoints.FastMask.mem_Icc_regionHull_of_isCandidate`): the ends rounded by
-  `Ratpoints.FastMask.roundEnd` enclose the ends of `Ratpoints.Fast.endFrac`, and the first and
-  last indices of an interval (`Ratpoints.FastMask.lowIndex`, `Ratpoints.FastMask.highIndex`)
-  enclose the index of every numerator `a` with `a / b` between its ends.
+  `Ratpoints.FastMask.roundEnd` enclose the ends of `Ratpoints.Fast.endFrac`, and the first and last
+  indices of an interval (`Ratpoints.FastMask.lowIndex`, `Ratpoints.FastMask.highIndex`) enclose the
+  index of every numerator `a` with `a / b` between its ends.
 * A denominator: its rows are not empty for a candidate
   (`Ratpoints.FastMask.Family.IsSound.size_row_ne_zero`), so that `Ratpoints.FastMask.rowsOf`
   gives them all (`Ratpoints.FastMask.rowsOf_zero_eq_some`), and its points are those of the
@@ -64,8 +64,8 @@ is `a + H`, a natural number; the chunk `sl` holds the indices `sl.ρ + G (sl.T�
 * `Ratpoints.FastMask.mem_denPoints_of_mem_pointsOfDen`: for a sound context, the points of a
   candidate of a chunk in the region are found.
 * `Ratpoints.FastMask.nodup_flatMap_denPoints`: the points of distinct denominators, each once.
-* `Ratpoints.FastMask.mem_Icc_regionHull_of_isCandidate`: assuming Sturm's theorem, the hull of
-  the region holds the index of every candidate.
+* `Ratpoints.FastMask.mem_Icc_regionHull_of_isCandidate`: the hull of the region holds the index of
+  every candidate.
 -/
 
 @[expose] public section
@@ -687,12 +687,12 @@ theorem div_le_num_roundEnd_endFrac_div {H k b : ℕ} {a : ℤ} (ha : |a| ≤ H)
     rw [div_le_div_iff₀ (mod_cast hq) (by positivity)]
     exact_mod_cast le_num_roundEnd_true_mul hq _
 
-/-- Assuming Sturm's theorem, the hull of the numerators of the denominator `b` in the region
-holds the index `a + H` of every candidate `(a, b)` with `|a| ≤ H`: the region of the search is
-that of `Ratpoints.Fast.region` with its ends rounded by `Ratpoints.FastMask.roundEnd`, the lower
-ones down and the upper ones up (`f`), and one of its intervals holds `a / b`
+/-- By Sturm's theorem, the hull of the numerators of the denominator `b` in the region holds the
+index `a + H` of every candidate `(a, b)` with `|a| ≤ H`: the region of the search is that of
+`Ratpoints.Fast.region` with its ends rounded by `Ratpoints.FastMask.roundEnd`, the lower ones down
+and the upper ones up (`f`), and one of its intervals holds `a / b`
 (`Ratpoints.Fast.exists_mem_sturmIntervals`). -/
-theorem mem_Icc_regionHull_of_isCandidate (hS : SturmTheorem) {c : List ℤ} {H depth k : ℕ}
+theorem mem_Icc_regionHull_of_isCandidate {c : List ℤ} {H depth k : ℕ}
     {R : Array (Option (ℤ × ℕ) × Option (ℤ × ℕ))} (hR : region c (degree c) H depth = some R)
     {f : Option (ℤ × ℕ) × Option (ℤ × ℕ) → End × End}
     (hf : ∀ lo hi, f (lo, hi) =
@@ -703,7 +703,7 @@ theorem mem_Icc_regionHull_of_isCandidate (hS : SturmTheorem) {c : List ℤ} {H 
       (regionHull H k b (R.map f) 0 (2 * H + 1) 0).2 := by
   obtain ⟨ivs, hivs, rfl⟩ := Option.map_eq_some_iff.mp hR
   obtain ⟨-, y, hy⟩ := hc
-  obtain ⟨iv, hiv, hl, hu⟩ := exists_mem_sturmIntervals hS hivs hb ha (hy ▸ sq_nonneg y)
+  obtain ⟨iv, hiv, hl, hu⟩ := exists_mem_sturmIntervals hivs hb ha (hy ▸ sq_nonneg y)
   obtain ⟨j, hj, rfl⟩ := Array.mem_iff_getElem.mp hiv
   refine mem_Icc_regionHull_of_mem_Ico (Nat.zero_le j) (by simpa using hj) ?_
   simp only [Array.getElem_map, hf]
